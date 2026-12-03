@@ -1,0 +1,19 @@
+{
+  "name": "合奏十七 · 演武堂 (S19)",
+  "short_name": "合奏十七",
+  "description": "金铲铲 / 云顶 S19 合奏十七两键速锁、Lv6/Lv9/Lv10 单屏实战速查与一图流小抄",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f5f2ea",
+  "theme_color": "#f5f2ea",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

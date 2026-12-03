@@ -17,6 +17,7 @@
   const LS_THEME_KEY = "life_os_autochess_theme";
   const LS_CHRONICLE_FALLBACK = "life_os_autochess_s19_state_v1";
   const LS_PRACTICE_FALLBACK = "life_os_collab17_practice_v1";
+  const LS_HUD_MODE_KEY = "life_os_collab17_hud_mode_v1";
 
   const MOODS = [
     { id: "clear", short: "澄明", desc: "思路清楚，顺势而为，进退有据" },
@@ -101,6 +102,14 @@
   let activeTab = "blueprint";
   const planCache = new Map();
   let currentPlan = null;
+
+  // 单屏实战模式（Mobile HUD）态
+  let hudMode = false;
+  let hudStage = "lv9";
+  let hudDrawerOpen = false;
+  let hudSearchQuery = "";
+  const hudCheckedUnits = new Set();
+  let latestSheetDataUrl = "";
 
   // 速锁器筛选态
   let seenUnits = new Set();
@@ -340,6 +349,14 @@
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem(LS_THEME_KEY, theme);
     $("themeLabel").textContent = theme === "night" ? "宣纸 · 昼" : "夜阑 · 暮";
+    const hudThemeBtn = $("hudBtnTheme");
+    if (hudThemeBtn) {
+      hudThemeBtn.textContent = theme === "night" ? "宣纸" : "夜阑";
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", theme === "night" ? "#161513" : "#f5f2ea");
+    }
   }
 
   // ==================== 通用 UI 构件（棋子卡 / 羁绊芯片 / 解锁说明） ====================
@@ -479,6 +496,10 @@
     $("inspCounterText").classList.toggle("done", done);
     $("inspBarFill").style.width = `${pct}%`;
     $("inspBarFill").classList.toggle("done", done);
+    const hudInsp = $("hudInspCount");
+    if (hudInsp) {
+      hudInsp.textContent = done ? `${cnt}/20✓` : `${cnt}/20`;
+    }
   }
 
   // ==================== 视图1：本局推演 · 过渡与十七 Flex ====================
@@ -1506,10 +1527,12 @@
         persistSession();
       });
     });
-    document.querySelector("[data-insp-reset]")?.addEventListener("click", () => {
-      practiceMeta.activeSession.inspirationCount = 0;
-      renderInspirationTracker();
-      persistSession();
+    document.querySelectorAll("[data-insp-reset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        practiceMeta.activeSession.inspirationCount = 0;
+        renderInspirationTracker();
+        persistSession();
+      });
     });
 
     // 刷新 Tactics 实时数据
@@ -1678,6 +1701,479 @@
     window.addEventListener("focus", () => {
       if (serverOnline) bootstrapData(true);
     });
+
+    bindHudAndSheetEvents();
+  }
+
+  // ==================== 单屏实战极简模式 (Mobile HUD) & 一图流小抄 ====================
+
+  function initHudModePreference() {
+    const saved = localStorage.getItem(LS_HUD_MODE_KEY);
+    if (saved === "hud") {
+      setHudMode(true, false);
+    } else if (saved === "full") {
+      setHudMode(false, false);
+    } else {
+      // 未手动设定时，手机/平板窄屏（<= 760px）自动启用单屏实战极简模式
+      const isNarrow = window.innerWidth <= 760;
+      setHudMode(isNarrow, false);
+    }
+  }
+
+  function setHudMode(enabled, savePref = true) {
+    hudMode = Boolean(enabled);
+    if (savePref) {
+      localStorage.setItem(LS_HUD_MODE_KEY, hudMode ? "hud" : "full");
+    }
+    document.body.classList.toggle("hud-mode-active", hudMode);
+    $("mobileHudShell")?.classList.toggle("hidden", !hudMode);
+    if (hudMode) {
+      renderMobileHud();
+    }
+  }
+
+  function setHudDrawerOpen(open) {
+    hudDrawerOpen = Boolean(open);
+    $("hudLockDrawer")?.classList.toggle("hidden", !hudDrawerOpen);
+    const chev = $("hudLockChevron");
+    if (chev) {
+      chev.textContent = hudDrawerOpen ? "收起 ▴" : "换组 ▾";
+    }
+    if (hudDrawerOpen) {
+      renderHudQuickLockDrawer();
+    }
+  }
+
+  function renderHudQuickLockDrawer() {
+    const matching = getMatchingGroupsForSeen(seenUnits);
+    const possible = new Set();
+    matching.forEach((g) => g.unitIds.forEach((u) => possible.add(u)));
+
+    const seenRow = $("hudSeenRow");
+    if (seenUnits.size > 0) {
+      seenRow.classList.remove("hidden");
+      $("hudSeenChips").innerHTML = [...seenUnits]
+        .map(
+          (uid) =>
+            `<button type="button" class="chip active" data-hud-rm-seen="${escapeHtml(
+              uid
+            )}">${escapeHtml(DB.units[uid].name)} ✕</button>`
+        )
+        .join("");
+      $("hudSeenChips")
+        .querySelectorAll("[data-hud-rm-seen]")
+        .forEach((btn) => {
+          btn.addEventListener("click", () => {
+            seenUnits.delete(btn.dataset.hudRmSeen);
+            renderHudQuickLockDrawer();
+            renderPickerTab();
+          });
+        });
+      $("hudMatchHint").textContent =
+        matching.length === 1
+          ? `🎯 锁定 ${matching[0].code}`
+          : `剩余 ${matching.length} 组`;
+    } else {
+      seenRow.classList.add("hidden");
+    }
+
+    const q = hudSearchQuery.trim().toLowerCase();
+    const allCollabUids = [...new Set(DB.collabGroups.flatMap((g) => g.unitIds))].sort(
+      (a, b) => DB.units[a].cost - DB.units[b].cost
+    );
+    const filtered = allCollabUids.filter((uid) => {
+      if (!q) return true;
+      const u = DB.units[uid];
+      return (
+        u.name.toLowerCase().includes(q) ||
+        u.enName.toLowerCase().includes(q) ||
+        (u.aliases || []).some((al) => al.toLowerCase().includes(q))
+      );
+    });
+
+    const grid = $("hudQuickUnitGrid");
+    grid.innerHTML = filtered
+      .map((uid) => {
+        const u = DB.units[uid];
+        const isSel = seenUnits.has(uid);
+        const isImp = seenUnits.size > 0 && !isSel && !possible.has(uid);
+        return `
+          <button type="button" class="hud-pick-unit ${isSel ? "selected" : ""} ${
+          isImp ? "impossible" : ""
+        }" data-hud-pick="${escapeHtml(uid)}">
+            <img src="${escapeHtml(u.face)}" alt="${escapeHtml(u.name)}" loading="lazy"
+                 onerror="this.style.display='none'" />
+            <span>${escapeHtml(Engine.getShortName(uid))}</span>
+          </button>
+        `;
+      })
+      .join("");
+
+    grid.querySelectorAll("[data-hud-pick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const uid = btn.dataset.hudPick;
+        if (seenUnits.has(uid)) {
+          seenUnits.delete(uid);
+        } else {
+          seenUnits.add(uid);
+        }
+        const nextMatch = getMatchingGroupsForSeen(seenUnits);
+        if (nextMatch.length === 1) {
+          practiceMeta.activeSession.lockedGroupId = nextMatch[0].id;
+          hudCheckedUnits.clear();
+          seenUnits.clear();
+          hudSearchQuery = "";
+          if ($("hudUnitSearch")) $("hudUnitSearch").value = "";
+          persistSession();
+          recomputeAndRenderAll(false);
+          setHudDrawerOpen(false);
+          showToast(
+            `🎯 已秒锁 ${nextMatch[0].code} 组（${nextMatch[0].meta?.tierLabel || ""}）`
+          );
+        } else {
+          renderHudQuickLockDrawer();
+          renderPickerTab();
+        }
+      });
+    });
+
+    const curGid = Number(practiceMeta.activeSession.lockedGroupId) || 36;
+    const candWrap = $("hudCandidateGroups");
+    candWrap.innerHTML = matching
+      .slice(0, 12)
+      .map((g) => {
+        const unitsShort = g.unitIds
+          .slice(0, 3)
+          .map((u) => Engine.getShortName(u))
+          .join("/");
+        return `
+          <button type="button" class="hud-cand-pill ${
+            g.id === curGid ? "active" : ""
+          }" data-hud-lock-gid="${g.id}">
+            ${escapeHtml(g.code)} · ${escapeHtml(unitsShort)}…
+          </button>
+        `;
+      })
+      .join("");
+
+    candWrap.querySelectorAll("[data-hud-lock-gid]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const gid = Number(btn.dataset.hudLockGid);
+        practiceMeta.activeSession.lockedGroupId = gid;
+        hudCheckedUnits.clear();
+        seenUnits.clear();
+        persistSession();
+        recomputeAndRenderAll(false);
+        setHudDrawerOpen(false);
+        showToast(`已切换至 #${gid} 组合奏`);
+      });
+    });
+  }
+
+  function renderMobileHud() {
+    if (!currentPlan) return;
+    const grp = currentPlan.group;
+    const gSet = new Set(grp.unitIds);
+
+    $("hudGroupCode").textContent = grp.code;
+    const tierRaw = grp.meta?.tierLabel || "";
+    $("hudGroupTier").textContent = tierRaw.split("·")[0].trim();
+
+    // 高亮阶段按钮
+    document.querySelectorAll(".hud-stage-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.hudStage === hudStage);
+    });
+
+    let stageEval = null;
+    let unitIds = [];
+    let isLv10 = hudStage === "lv10";
+
+    if (hudStage === "lv6") {
+      stageEval = currentPlan.stages.earlyLv6.eval;
+      unitIds = [...stageEval.unitIds];
+    } else if (hudStage === "lv9") {
+      stageEval = currentPlan.stages.midLv9.eval;
+      unitIds = [...stageEval.unitIds];
+    } else {
+      const variants = currentPlan.endgameVariants;
+      const activeVar =
+        variants.find((v) => v.id === practiceMeta.activeSession.selectedVariantId) ||
+        variants[0];
+      stageEval = activeVar.eval;
+      unitIds = [...activeVar.eval.unitIds].sort((a, b) => {
+        const ca = DB.units[a].cost;
+        const cb = DB.units[b].cost;
+        if (cb !== ca) return cb - ca;
+        return (gSet.has(b) ? 1 : 0) - (gSet.has(a) ? 1 : 0);
+      });
+
+      // Lv10 变阵胶囊 + 娑娜客串提示
+      $("hudVariantPills").innerHTML = variants
+        .map((v) => {
+          const shortTitle = v.title.replace(/（.*?）/g, "").slice(0, 8);
+          return `
+            <button type="button" class="hud-var-btn ${
+              v.id === activeVar.id ? "active" : ""
+            }" data-hud-var="${escapeHtml(v.id)}">${escapeHtml(shortTitle)}</button>
+          `;
+        })
+        .join("");
+      $("hudVariantPills")
+        .querySelectorAll("[data-hud-var]")
+        .forEach((btn) => {
+          btn.addEventListener("click", () => {
+            practiceMeta.activeSession.selectedVariantId = btn.dataset.hudVar;
+            persistSession();
+            renderEndgameVariantSection();
+            renderMobileHud();
+          });
+        });
+
+      $("hudSonaBanner").innerHTML = `
+        <span>🎹 娑娜客串：<strong>${escapeHtml(activeVar.eval.sonaBandName || "K/DA")}</strong></span>
+        <span style="opacity:0.8;font-size:0.7rem;">3合奏稳开</span>
+      `;
+    }
+
+    $("hudLv10Bar").classList.toggle("hidden", !isLv10);
+
+    // 指标摘要
+    const collabCnt = stageEval.collabCount || 0;
+    const nonUniq = stageEval.nonUniqueActiveCount || 0;
+    const smeechOk = nonUniq >= 9;
+    $("hudMetricsSummary").innerHTML = `
+      <span class="hud-metric-pill ${collabCnt >= 3 ? "ok" : ""}">${collabCnt} 合奏</span>
+      <span class="hud-metric-pill ${hudStage === "lv9" && smeechOk ? "ok" : ""}">${nonUniq} 非单人羁绊${
+      hudStage === "lv9" && smeechOk ? " ✓解史密奇" : ""
+    }</span>
+      <span class="hud-metric-pill">点棋子打勾记牌</span>
+    `;
+
+    const checkedInStage = unitIds.filter((u) => hudCheckedUnits.has(u)).length;
+    const resetBtn = $("hudResetChecksBtn");
+    if (resetBtn) {
+      resetBtn.classList.toggle("hidden", checkedInStage === 0);
+      resetBtn.textContent = `清空勾选 (${checkedInStage}/${unitIds.length})`;
+    }
+
+    // 渲染棋盘
+    const grid = $("hudBoardGrid");
+    grid.classList.toggle("dense-10", unitIds.length >= 10);
+    grid.innerHTML = unitIds
+      .map((uid) => {
+        const u = DB.units[uid];
+        if (!u) return "";
+        const isCollab = uid === "DA_Sona19" || gSet.has(uid);
+        const isChecked = hudCheckedUnits.has(uid);
+        const shortName = Engine.getShortName(uid);
+        return `
+          <div class="hud-unit-card ${isCollab ? "is-collab" : ""} ${
+          isChecked ? "checked" : ""
+        }" data-hud-check="${escapeHtml(uid)}">
+            <span class="hud-cost-dot">${u.cost}</span>
+            ${isCollab ? `<span class="hud-collab-tag">合</span>` : ""}
+            <div class="hud-avatar-ring cost-${u.cost}">
+              <img src="${escapeHtml(u.face)}" alt="${escapeHtml(u.name)}" loading="lazy"
+                   onerror="this.style.display='none';this.parentElement.textContent='${escapeHtml(
+                     shortName.slice(0, 2)
+                   )}';" />
+            </div>
+            <span class="hud-unit-name">${escapeHtml(shortName)}</span>
+          </div>
+        `;
+      })
+      .join("");
+
+    grid.querySelectorAll("[data-hud-check]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const uid = card.dataset.hudCheck;
+        if (hudCheckedUnits.has(uid)) {
+          hudCheckedUnits.delete(uid);
+        } else {
+          hudCheckedUnits.add(uid);
+        }
+        renderMobileHud();
+      });
+    });
+
+    // 紧凑激活羁绊条
+    const activeTraits = stageEval.activeTraits || [];
+    $("hudTraitsRow").innerHTML = activeTraits
+      .map((t) => {
+        const suffix = t.isUnique ? "" : ` ${t.count}`;
+        return `<span class="hud-trait-pill active">${escapeHtml(t.name)}${escapeHtml(
+          suffix
+        )}</span>`;
+      })
+      .join("");
+
+    // 极简 3 行神装/代持速览
+    const apName = DB.units[currentPlan.holders.ap]?.name || "法师";
+    const adName = DB.units[currentPlan.holders.ad]?.name || "射手/战士";
+    const tankName = DB.units[currentPlan.holders.tank]?.name || "前排";
+    $("hudItemsBox").innerHTML = `
+      <div class="hud-item-line">
+        <span class="hud-item-role ap">琴女</span>
+        <span>蓝/青龙 + 法爆/大帽/虚空（代持：<strong>${escapeHtml(apName)}</strong>）</span>
+      </div>
+      <div class="hud-item-line">
+        <span class="hud-item-role ad">史/泽</span>
+        <span>血手/夜刃/饮血 ｜ 无尽/轻语（代持：<strong>${escapeHtml(adName)}</strong>）</span>
+      </div>
+      <div class="hud-item-line">
+        <span class="hud-item-role tank">主坦</span>
+        <span>狂徒/振奋/板甲/薄暮（代持：<strong>${escapeHtml(tankName)}</strong>）</span>
+      </div>
+    `;
+
+    if (hudDrawerOpen) {
+      renderHudQuickLockDrawer();
+    }
+  }
+
+  async function copyTextSafe(text, okMsg) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      showToast(okMsg || "已复制到剪贴板！");
+    } catch (_) {
+      showToast("复制失败，请手动长按复制");
+    }
+  }
+
+  async function openCheatSheetModal() {
+    if (!currentPlan || !window.Collab17CheatSheet) return;
+    const modal = $("cheatSheetModal");
+    const loading = $("sheetLoadingHint");
+    const img = $("sheetPreviewImg");
+    modal.classList.remove("hidden");
+    loading.classList.remove("hidden");
+    img.classList.add("hidden");
+    latestSheetDataUrl = "";
+
+    try {
+      const dataUrl = await window.Collab17CheatSheet.renderCheatSheetDataUrl(
+        currentPlan,
+        practiceMeta.activeSession.selectedVariantId,
+        DB
+      );
+      latestSheetDataUrl = dataUrl;
+      img.src = dataUrl;
+      loading.classList.add("hidden");
+      img.classList.remove("hidden");
+    } catch (err) {
+      loading.textContent = "生成失败，请重试或点击下方复制文字清单";
+      console.error("CheatSheet error:", err);
+    }
+  }
+
+  function closeCheatSheetModal() {
+    $("cheatSheetModal")?.classList.add("hidden");
+  }
+
+  function bindHudAndSheetEvents() {
+    $("btnEnterCompact")?.addEventListener("click", () => {
+      setHudMode(true, true);
+      showToast("已切换至单屏实战极简模式");
+    });
+
+    $("hudBtnExitCompact")?.addEventListener("click", () => {
+      setHudMode(false, true);
+    });
+
+    $("hudGroupToggleBtn")?.addEventListener("click", () => {
+      setHudDrawerOpen(!hudDrawerOpen);
+    });
+
+    $("hudUnitSearch")?.addEventListener("input", (e) => {
+      hudSearchQuery = e.target.value;
+      renderHudQuickLockDrawer();
+    });
+
+    $("hudClearSeenBtn")?.addEventListener("click", () => {
+      seenUnits.clear();
+      hudSearchQuery = "";
+      if ($("hudUnitSearch")) $("hudUnitSearch").value = "";
+      renderHudQuickLockDrawer();
+      renderPickerTab();
+    });
+
+    document.querySelectorAll(".hud-stage-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        hudStage = btn.dataset.hudStage;
+        renderMobileHud();
+      });
+    });
+
+    $("hudResetChecksBtn")?.addEventListener("click", () => {
+      hudCheckedUnits.clear();
+      renderMobileHud();
+    });
+
+    $("hudBtnTheme")?.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      applyTheme(cur === "night" ? "paper" : "night");
+    });
+
+    $("hudBtnLogGame")?.addEventListener("click", () => {
+      setHudMode(false, false);
+      $("logGroupSelect").value = String(practiceMeta.activeSession.lockedGroupId || 36);
+      switchMainTab("chronicle");
+    });
+
+    $("hudBtnCopyRoster")?.addEventListener("click", () => {
+      if (!currentPlan || !window.Collab17CheatSheet) return;
+      const text = window.Collab17CheatSheet.buildPlainTextRoster(
+        currentPlan,
+        practiceMeta.activeSession.selectedVariantId,
+        DB,
+        hudStage
+      );
+      copyTextSafe(text, `已复制 ${hudStage.toUpperCase()} 阵容与代持清单！`);
+    });
+
+    $("hudBtnCheatSheet")?.addEventListener("click", openCheatSheetModal);
+    $("btnOpenCheatSheet")?.addEventListener("click", openCheatSheetModal);
+    $("btnCloseCheatSheet")?.addEventListener("click", closeCheatSheetModal);
+    $("sheetModalBackdrop")?.addEventListener("click", closeCheatSheetModal);
+
+    $("btnDownloadSheetPng")?.addEventListener("click", () => {
+      if (!latestSheetDataUrl || !currentPlan) return;
+      const a = document.createElement("a");
+      a.href = latestSheetDataUrl;
+      a.download = `S19_合奏十七_${currentPlan.group.code.replace("#", "")}组_单屏小抄.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast("已保存高清竖版小抄图！");
+    });
+
+    $("btnCopyFullRoster")?.addEventListener("click", () => {
+      if (!currentPlan || !window.Collab17CheatSheet) return;
+      const text = window.Collab17CheatSheet.buildPlainTextRoster(
+        currentPlan,
+        practiceMeta.activeSession.selectedVariantId,
+        DB,
+        "all"
+      );
+      copyTextSafe(text, "已复制完整 Lv6/Lv9/Lv10 速查清单！");
+    });
+  }
+
+  function registerServiceWorker() {
+    if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
   }
 
   function recomputeAndRenderAll(initSandbox = false) {
@@ -1689,6 +2185,9 @@
     renderPickerTab();
     renderSandboxTab();
     renderChronicleTab();
+    if (hudMode) {
+      renderMobileHud();
+    }
   }
 
   // ==================== 启动入口 ====================
@@ -1697,6 +2196,8 @@
     initTheme();
     initFormControls();
     bindGlobalEvents();
+    initHudModePreference();
+    registerServiceWorker();
     bootstrapData(false);
   }
 

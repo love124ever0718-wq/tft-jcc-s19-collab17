@@ -2,11 +2,114 @@
 <html lang="zh-CN" data-theme="paper">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5f2ea" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="合奏十七" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
   <title>合奏十七 · 演武堂 ｜ 金铲铲 / 云顶 S19 棱彩音乐盛典</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- ==================== 单屏实战极简模式（手机 / 平板 / 浮窗小窗专属） ==================== -->
+  <section id="mobileHudShell" class="hud-shell hidden" aria-label="单屏实战极简模式">
+    <header class="hud-topbar">
+      <button type="button" id="hudGroupToggleBtn" class="hud-group-btn" title="点击展开或收起两键速锁">
+        <span id="hudGroupCode" class="group-code-pill">#36</span>
+        <span id="hudGroupTier" class="hud-tier-text">S+</span>
+        <span id="hudLockChevron" class="hud-chevron">换组 ▾</span>
+      </button>
+
+      <div class="hud-top-actions">
+        <button type="button" id="hudBtnCheatSheet" class="hud-action-btn accent" title="生成竖版一图流小抄卡（可存相册/画中画）">
+          一图流
+        </button>
+        <button type="button" id="hudBtnCopyRoster" class="hud-action-btn" title="一键复制当前阶段阵容与装备清单">
+          复制
+        </button>
+        <button type="button" id="hudBtnExitCompact" class="hud-action-btn" title="切换回完整桌面视图（含沙盘与复盘）">
+          完整版
+        </button>
+      </div>
+    </header>
+
+    <!-- 2 键速锁内联抽屉：点 1~2 张合奏卡唯一匹配时自动秒锁并收起 -->
+    <div id="hudLockDrawer" class="hud-lock-drawer hidden">
+      <div class="hud-drawer-head">
+        <input
+          type="text"
+          id="hudUnitSearch"
+          class="hud-search-input"
+          placeholder="搜外号/名（狗头、蒙多、泽丽、卡牌…）"
+          autocomplete="off"
+        />
+        <button type="button" id="hudClearSeenBtn" class="hud-mini-btn">清空</button>
+      </div>
+      <div id="hudSeenRow" class="hud-seen-row hidden">
+        <div id="hudSeenChips" class="hud-seen-chips"></div>
+        <span id="hudMatchHint" class="hud-match-hint"></span>
+      </div>
+      <div id="hudQuickUnitGrid" class="hud-quick-unit-grid"></div>
+      <div id="hudCandidateGroups" class="hud-candidate-groups"></div>
+    </div>
+
+    <!-- 三大阶段超大胶囊切换器 -->
+    <div class="hud-stage-tabs" role="tablist" aria-label="实战阶段切换">
+      <button type="button" class="hud-stage-btn" data-hud-stage="lv6">
+        <span class="hud-stage-kicker">2–3阶段</span>
+        <strong>Lv6 打工</strong>
+      </button>
+      <button type="button" class="hud-stage-btn active" data-hud-stage="lv9">
+        <span class="hud-stage-kicker">4–5阶段</span>
+        <strong>Lv9 史密奇</strong>
+      </button>
+      <button type="button" class="hud-stage-btn" data-hud-stage="lv10">
+        <span class="hud-stage-kicker">6阶段+</span>
+        <strong>Lv10 大成</strong>
+      </button>
+    </div>
+
+    <!-- Lv10 专属：三向 Flex 切换 + 娑娜客串乐队 -->
+    <div id="hudLv10Bar" class="hud-lv10-bar hidden">
+      <div id="hudVariantPills" class="hud-variant-pills"></div>
+      <div id="hudSonaBanner" class="hud-sona-banner"></div>
+    </div>
+
+    <!-- 状态校验摘要 + 点选已拿牌/已加规划器提示 -->
+    <div class="hud-meta-strip">
+      <div id="hudMetricsSummary" class="hud-metrics-summary"></div>
+      <button type="button" id="hudResetChecksBtn" class="hud-check-reset hidden" title="清空已勾选标记">
+        清空勾选
+      </button>
+    </div>
+
+    <!-- 核心高对比度大头像棋盘（点任意棋子打勾标记已加小队规划器/已拿牌） -->
+    <div id="hudBoardGrid" class="hud-board-grid"></div>
+
+    <!-- 紧凑激活羁绊条 -->
+    <div id="hudTraitsRow" class="hud-traits-row"></div>
+
+    <!-- 极简三核神装与前期代持 -->
+    <div id="hudItemsBox" class="hud-items-box"></div>
+
+    <!-- 底部轻工具条：灵光快加 / 夜间主题 / 战后落笔 -->
+    <footer class="hud-footer">
+      <div class="hud-insp-mini">
+        <span class="hud-insp-title">灵光 <strong id="hudInspCount" class="mono">0/20</strong></span>
+        <button type="button" class="hud-mini-btn" data-insp-delta="3">+3</button>
+        <button type="button" class="hud-mini-btn" data-insp-delta="20">满</button>
+        <button type="button" class="hud-mini-btn subtle" data-insp-reset="1">0</button>
+      </div>
+      <div class="hud-footer-right">
+        <button type="button" id="hudBtnTheme" class="hud-mini-btn">夜阑</button>
+        <button type="button" id="hudBtnLogGame" class="hud-mini-btn primary">战后复盘</button>
+      </div>
+    </footer>
+  </section>
+
   <div class="page-shell">
     <!-- 顶部眉栏：金铲铲 / 云顶 S19 专项演武 -->
     <header class="masthead">
@@ -29,6 +132,14 @@
           <span class="sync-dot"></span>
           <span id="syncText">连接共享卷宗…</span>
         </div>
+
+        <button type="button" id="btnEnterCompact" class="ghost-btn highlight-btn" title="切换至单屏实战极简模式（适配手机竖屏、平板分屏与安卓浮窗小窗）">
+          📱 单屏实战模式
+        </button>
+
+        <button type="button" id="btnOpenCheatSheet" class="ghost-btn" title="将当前合奏组的 Lv6 / Lv9 / Lv10 浓缩成一张高清竖版小抄图">
+          🖼️ 一图流小抄
+        </button>
 
         <button type="button" id="btnRefreshTactics" class="ghost-btn" title="从 tactics.tools 同步最新 S19 合奏组合胜率与登场率">
           刷新 Tactics 数据
@@ -570,11 +681,34 @@
     </section>
   </div>
 
+  <!-- 一图流小抄卡预览弹窗 -->
+  <div id="cheatSheetModal" class="sheet-modal hidden" role="dialog" aria-modal="true" aria-labelledby="sheetModalTitle">
+    <div class="sheet-modal-backdrop" id="sheetModalBackdrop"></div>
+    <div class="sheet-modal-panel">
+      <div class="sheet-modal-head">
+        <div>
+          <h3 id="sheetModalTitle" class="sheet-modal-title">单屏一图流小抄卡</h3>
+          <p class="sheet-modal-sub">iPhone 可直接长按下方图片存相册；安卓/电脑点「下载 PNG」或「复制清单」</p>
+        </div>
+        <button type="button" id="btnCloseCheatSheet" class="ghost-btn small-btn" aria-label="关闭">关闭 ✕</button>
+      </div>
+      <div class="sheet-modal-body">
+        <div id="sheetLoadingHint" class="sheet-loading hidden">正在绘制高清竖版战术卡…</div>
+        <img id="sheetPreviewImg" class="sheet-preview-img hidden" alt="合奏十七单屏一图流小抄卡" />
+      </div>
+      <div class="sheet-modal-actions">
+        <button type="button" id="btnDownloadSheetPng" class="primary-btn compact-btn">下载高清 PNG</button>
+        <button type="button" id="btnCopyFullRoster" class="ghost-btn">复制完整文字清单</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 轻提示 Toast -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="s19_collab_db.js"></script>
   <script src="flex_engine.js"></script>
+  <script src="cheat_sheet.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
