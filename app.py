@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Life OS · Auto Chess — 枰间留痕 (S19 棱彩音乐盛典)
+金铲铲之战 / 云顶之弈 — 枰间留痕 (S19 棱彩音乐盛典)
 轻量级零依赖本地服务：
 1. 提供静态界面访问 (http://127.0.0.1:5190)
 2. 将所有记录持久化保存在 ./data/chronicle.json
-3. 每次更新自动同步生成可读性极佳的 ./弈事手札_S19.md，天然融入 Life OS 文件夹与知识库
+3. 每次更新自动同步生成可读性极佳的 ./弈事手札_S19.md，天然融入个人笔记与知识库
 """
 
 from __future__ import annotations
@@ -123,7 +123,7 @@ def render_markdown(state: dict) -> str:
     lines = [
         "# 枰间留痕 · 弈事手札",
         "",
-        "> **Life OS / Auto Chess** · S19 棱彩音乐盛典  ",
+        "> **金铲铲之战 / 云顶之弈** · S19 棱彩音乐盛典  ",
         "> *珍视流逝的辰光，让每一局博弈沉淀为自己的回响。*",
         "",
     ]
@@ -222,7 +222,7 @@ def render_markdown(state: dict) -> str:
 
     now_str = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
     lines.append("---")
-    lines.append(f"*由「枰间留痕 · Life OS」自动同步于 {now_str}*")
+    lines.append(f"*由「枰间留痕 · S19 排位手札」自动同步于 {now_str}*")
     lines.append("")
     return "\n".join(lines)
 
@@ -404,7 +404,7 @@ def is_already_running(port: int) -> bool:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="枰间留痕 · Life OS Auto Chess")
+    parser = argparse.ArgumentParser(description="枰间留痕 · 金铲铲 / 云顶 S19 排位手札")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="本地监听端口")
     parser.add_argument(
         "--no-browser", action="store_true", help="启动时不自动打开系统浏览器"
@@ -422,7 +422,7 @@ def main() -> None:
 
     server = ThreadingHTTPServer(("127.0.0.1", args.port), ChronicleHandler)
     print("──────────────────────────────────────────────")
-    print("  LIFE OS · AUTO CHESS  ｜  枰间留痕 (S19)")
+    print("  金铲铲 / 云顶之弈 S19  ｜  枰间留痕 · 排位手札")
     print(f"  访问地址：{url}")
     print(f"  数据存档：{DATA_FILE.relative_to(BASE_DIR)}")
     print(f"  同步手札：{MARKDOWN_FILE.name}")

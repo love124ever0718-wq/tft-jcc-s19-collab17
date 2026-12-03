@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Life OS · Auto Chess — 合奏十七 · 演武堂 (S19 棱彩音乐盛典)
+金铲铲之战 / 云顶之弈 — 合奏十七 · 演武堂 (S19 棱彩音乐盛典)
 独立运行的专项练习与实战速锁终端 (默认端口 http://127.0.0.1:5191)
 
 与「枰间留痕」(http://127.0.0.1:5190) 深度数据互通：
 1. 直接读写同一份 ../data/chronicle.json 对局卷宗与个人段位刻度 (profile)
-2. 每次落笔同步更新 ../弈事手札_S19.md，无缝融入 Obsidian / Life OS 知识库
+2. 每次落笔同步更新 ../弈事手札_S19.md，无缝融入 Obsidian 等本地笔记库
 3. 共享读取 ../data/lindo_feed.json 中的 S19 攻略新谱
 4. 专项演武元数据独立镜像于 ../data/collab17_practice.json（按对局 ID 关联，互不覆盖）
 5. 支持按需实时拉取 tactics.tools 最新 S19 合奏组合与弈子大数据 (../data/tactics_collab_stats.json)
@@ -505,7 +505,7 @@ def is_already_running(port: int) -> bool:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="合奏十七 · 演武堂 (Life OS Auto Chess S19)"
+        description="合奏十七 · 演武堂 (金铲铲 / 云顶 S19)"
     )
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="本地监听端口")
     parser.add_argument(
@@ -526,7 +526,7 @@ def main() -> None:
 
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Collab17Handler)
     print("──────────────────────────────────────────────────")
-    print("  LIFE OS · AUTO CHESS  ｜  合奏十七 · 演武堂 (S19)")
+    print("  金铲铲 / 云顶之弈 S19  ｜  合奏十七 · 演武堂")
     print(f"  演武地址：{url}")
     print(f"  互通卷宗：{CHRONICLE_FILE.relative_to(ROOT_DIR)}")
     print(f"  同步手札：{MARKDOWN_FILE.name}")

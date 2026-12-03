@@ -35,38 +35,55 @@ jobs:
           <head>
             <meta charset="UTF-8" />
             <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-            <title>Life OS · Auto Chess S19 双应用在线体验</title>
+            <title>金铲铲 · 云顶 S19 上分工具箱｜合奏十七 Flex 演武堂 & 排位手札</title>
             <style>
               body { margin: 0; font-family: "PingFang SC", -apple-system, sans-serif; background: #f5f2ea; color: #1f1e1b; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; }
-              .wrap { max-width: 780px; width: 100%; }
-              h1 { font-family: "Songti SC", Georgia, serif; margin: 0 0 8px; font-size: 2rem; }
-              p.sub { color: #59554d; margin: 0 0 24px; line-height: 1.6; }
-              .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-              a.card { display: block; text-decoration: none; color: inherit; background: #fcfbf8; border: 1.5px solid #cbc4b5; border-radius: 14px; padding: 22px; transition: transform .15s, border-color .15s; }
-              a.card:hover { transform: translateY(-2px); border-color: #9b6c2e; }
+              .wrap { max-width: 820px; width: 100%; }
+              .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #9b6c2e; background: #f6ecda; border: 1px solid #dfc59b; padding: 3px 12px; border-radius: 999px; margin-bottom: 12px; }
+              h1 { font-family: "Songti SC", Georgia, serif; margin: 0 0 10px; font-size: 2.05rem; letter-spacing: 0.01em; }
+              p.sub { color: #59554d; margin: 0 0 16px; line-height: 1.65; font-size: 15px; }
+              .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+              .pill { font-size: 13px; font-weight: 600; padding: 4px 11px; border-radius: 8px; background: #eeeae0; color: #3a3731; }
+              .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+              a.card { display: block; text-decoration: none; color: inherit; background: #fcfbf8; border: 1.5px solid #cbc4b5; border-radius: 14px; padding: 22px; transition: transform .15s, border-color .15s, box-shadow .15s; }
+              a.card:hover { transform: translateY(-2px); border-color: #9b6c2e; box-shadow: 0 8px 22px rgba(31,30,27,0.06); }
+              a.card.featured { border-color: #dfc59b; border-left: 4px solid #9b6c2e; }
               .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #f6ecda; color: #9b6c2e; margin-bottom: 10px; }
-              h2 { font-family: "Songti SC", Georgia, serif; margin: 0 0 8px; font-size: 1.25rem; }
+              .tag.sage { background: #e5efe9; color: #3f6a54; }
+              h2 { font-family: "Songti SC", Georgia, serif; margin: 0 0 8px; font-size: 1.28rem; }
               .desc { font-size: 14px; color: #59554d; margin: 0; line-height: 1.6; }
-              .foot { margin-top: 20px; font-size: 13px; color: #8a8479; }
+              .foot { margin-top: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: #8a8479; }
+              .foot a { color: #435e75; font-weight: 600; text-decoration: none; }
+              .foot a:hover { text-decoration: underline; }
             </style>
           </head>
           <body>
             <main class="wrap">
-              <h1>Life OS · Auto Chess (S19 棱彩音乐盛典)</h1>
-              <p class="sub">零依赖双应用合集在线体验版（浏览器本地存储互通，支持随时导出 <code>.md</code> 手札与 <code>.json</code> 备份；克隆仓库本地运行可开启自动落盘与 Tactics 实时胜率刷新）。</p>
+              <div class="eyebrow">金铲铲之战 · 云顶之弈 ｜ S19 棱彩音乐盛典</div>
+              <h1>S19 上分实战工具箱</h1>
+              <p class="sub">免费开源、免装即用：2 阶段看到 1~2 张合奏卡秒锁本局 40 组随机合奏池，一键看懂 Lv6 打工 → Lv9 九羁绊秒锁史密奇 → Lv10 娑娜稳开 3 合奏，顺手十秒记录排位顺位防红温。</p>
+              <div class="pills">
+                <span class="pill">🎯 40组合奏两键速锁</span>
+                <span class="pill">🔓 9级史密奇必满9羁绊</span>
+                <span class="pill">🎹 10级娑娜3合奏三向Flex</span>
+                <span class="pill">📝 十秒排位复盘防红温</span>
+              </div>
               <div class="grid">
-                <a class="card" href="./collab17/">
-                  <span class="tag">专项演武 · 40组合奏速锁</span>
-                  <h2>合奏十七 · 演武堂 →</h2>
-                  <p class="desc">S19 全部 40 组预设【合奏】两键速锁、Lv6 过渡 → Lv9 九羁绊秒锁史密奇 → Lv10 娑娜+3合奏三向 Flex 推演与配阵验算沙盘。</p>
+                <a class="card featured" href="./collab17/">
+                  <span class="tag">版本天花板 · 40组合奏两键速锁</span>
+                  <h2>合奏十七 · 演武堂（娑娜 + 史密奇）→</h2>
+                  <p class="desc">收录 Tactics.tools S19 全部 40 组预设合奏池与实时胜率；点选商店所见 1~2 张合奏卡秒出过渡、9 级解锁阵、10 级三向 Flex 变阵与转职验算沙盘。</p>
                 </a>
                 <a class="card" href="./chronicle/">
-                  <span class="tag">全局记录 · 观澜手札</span>
-                  <h2>枰间留痕 · 对局手札 →</h2>
-                  <p class="desc">十秒轻量化对局记录、心境气象与四时博弈观澜、五线谱顺位流转图与止弈边界拾遗。</p>
+                  <span class="tag sage">告别红温 · 十秒排位复盘</span>
+                  <h2>枰间留痕 · S19 排位手札 →</h2>
+                  <p class="desc">十秒记录顺位、阵容、段位与心境，用五线谱顺位曲线、四时胜率与止弈边界看清自己在什么状态最容易吃分；与演武堂数据实时互通。</p>
                 </a>
               </div>
-              <p class="foot">在线版使用浏览器 <code>localStorage</code> 在两套应用间实时共享对局与主题设置。</p>
+              <div class="foot">
+                <span>两套工具共享浏览器本地存档，支持随时导出 <code>.md</code> 手札与 <code>.json</code> 备份。</span>
+                <a href="https://github.com/love124ever0718-wq/tft-jcc-s19-collab17" target="_blank" rel="noopener">⭐ GitHub 开源仓库 / 下载本地版 ↗</a>
+              </div>
             </main>
           </body>
           </html>

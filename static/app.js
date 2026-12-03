@@ -261,7 +261,7 @@
     const text = $("syncText");
     if (connected) {
       badge.classList.remove("offline");
-      text.textContent = "已连结 Life OS 本地卷宗";
+      text.textContent = "已连结本地对局卷宗";
       badge.title = "每次落笔自动同步至 data/chronicle.json 与 弈事手札_S19.md";
     } else {
       badge.classList.add("offline");
@@ -1684,7 +1684,7 @@
     const lines = [
       "# 枰间留痕 · 弈事手札",
       "",
-      "> **Life OS / Auto Chess** · S19 棱彩音乐盛典  ",
+      "> **金铲铲之战 / 云顶之弈** · S19 棱彩音乐盛典  ",
       "> *珍视流逝的辰光，让每一局博弈沉淀为自己的回响。*",
       "",
     ];
