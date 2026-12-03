@@ -1,0 +1,85 @@
+name: Deploy Static Demo to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Assemble Static Dual-App Bundle
+        run: |
+          mkdir -p _site/chronicle _site/collab17
+          cp -r static/* _site/chronicle/
+          cp -r collab17/static/* _site/collab17/
+          cat << 'HTML' > _site/index.html
+          <!DOCTYPE html>
+          <html lang="zh-CN">
+          <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>Life OS · Auto Chess S19 双应用在线体验</title>
+            <style>
+              body { margin: 0; font-family: "PingFang SC", -apple-system, sans-serif; background: #f5f2ea; color: #1f1e1b; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; }
+              .wrap { max-width: 780px; width: 100%; }
+              h1 { font-family: "Songti SC", Georgia, serif; margin: 0 0 8px; font-size: 2rem; }
+              p.sub { color: #59554d; margin: 0 0 24px; line-height: 1.6; }
+              .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+              a.card { display: block; text-decoration: none; color: inherit; background: #fcfbf8; border: 1.5px solid #cbc4b5; border-radius: 14px; padding: 22px; transition: transform .15s, border-color .15s; }
+              a.card:hover { transform: translateY(-2px); border-color: #9b6c2e; }
+              .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #f6ecda; color: #9b6c2e; margin-bottom: 10px; }
+              h2 { font-family: "Songti SC", Georgia, serif; margin: 0 0 8px; font-size: 1.25rem; }
+              .desc { font-size: 14px; color: #59554d; margin: 0; line-height: 1.6; }
+              .foot { margin-top: 20px; font-size: 13px; color: #8a8479; }
+            </style>
+          </head>
+          <body>
+            <main class="wrap">
+              <h1>Life OS · Auto Chess (S19 棱彩音乐盛典)</h1>
+              <p class="sub">零依赖双应用合集在线体验版（浏览器本地存储互通，支持随时导出 <code>.md</code> 手札与 <code>.json</code> 备份；克隆仓库本地运行可开启自动落盘与 Tactics 实时胜率刷新）。</p>
+              <div class="grid">
+                <a class="card" href="./collab17/">
+                  <span class="tag">专项演武 · 40组合奏速锁</span>
+                  <h2>合奏十七 · 演武堂 →</h2>
+                  <p class="desc">S19 全部 40 组预设【合奏】两键速锁、Lv6 过渡 → Lv9 九羁绊秒锁史密奇 → Lv10 娑娜+3合奏三向 Flex 推演与配阵验算沙盘。</p>
+                </a>
+                <a class="card" href="./chronicle/">
+                  <span class="tag">全局记录 · 观澜手札</span>
+                  <h2>枰间留痕 · 对局手札 →</h2>
+                  <p class="desc">十秒轻量化对局记录、心境气象与四时博弈观澜、五线谱顺位流转图与止弈边界拾遗。</p>
+                </a>
+              </div>
+              <p class="foot">在线版使用浏览器 <code>localStorage</code> 在两套应用间实时共享对局与主题设置。</p>
+            </main>
+          </body>
+          </html>
+          HTML
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

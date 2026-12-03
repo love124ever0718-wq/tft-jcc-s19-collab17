@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>枰间留痕 · Life OS Auto Chess (S19)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- 顶部眉栏：Life OS 归属与全局器物 -->
+    <header class="masthead">
+      <div class="masthead-brand">
+        <div class="eyebrow">
+          <span class="eyebrow-os">LIFE OS</span>
+          <span class="eyebrow-sep">/</span>
+          <span>AUTO CHESS</span>
+          <span class="eyebrow-dot">·</span>
+          <span class="season-pill">S19 棱彩音乐盛典</span>
+        </div>
+        <div class="title-row">
+          <h1 class="app-title">枰间留痕</h1>
+          <p class="app-motto">珍视流逝的辰光，让每一局博弈沉淀为自己的回响。</p>
+        </div>
+      </div>
+
+      <div class="masthead-actions">
+        <div id="syncStatus" class="sync-badge" title="本地数据自动保存状态">
+          <span class="sync-dot"></span>
+          <span id="syncText">连接卷宗中…</span>
+        </div>
+
+        <button type="button" id="btnTogglePreview" class="ghost-btn" title="在真实手札与示例观澜之间切换，不改动本地存档">
+          示例观澜
+        </button>
+
+        <button type="button" id="btnToggleComposer" class="ghost-btn desktop-only" title="收起或展开左侧落笔台">
+          收起落笔台
+        </button>
+
+        <button type="button" id="btnTheme" class="ghost-btn" title="切换宣纸昼间与夜阑静读主题">
+          <span id="themeLabel">夜阑 · 暮</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 示例预览态温润提示条（仅在预览态显示） -->
+    <div id="previewBanner" class="preview-banner hidden">
+      <div class="preview-banner-text">
+        <span class="preview-tag">示例观澜态</span>
+        <span>当前展示的是 S19【棱彩音乐盛典】演示手札，仅供检阅界面气象，不会写入你的本地文件。当你落笔第一局真实记录，或点击右侧按钮，示例将即刻隐去。</span>
+      </div>
+      <button type="button" id="btnExitPreview" class="banner-action-btn">归零启程 · 开启我的 S19</button>
+    </div>
+
+    <!-- 主案台：左落笔，右观澜 -->
+    <main id="workspaceGrid" class="workspace-grid">
+      <!-- 左侧：落笔台（十秒记录，丰俭由人） -->
+      <aside id="composerPane" class="composer-pane">
+        <section class="card composer-card">
+          <div class="card-header composer-header">
+            <div>
+              <h2 id="composerTitle" class="section-title">落笔一局</h2>
+              <p id="composerSubtitle" class="section-subtitle">点选关键刻度即可存档，余者丰俭由人</p>
+            </div>
+            <button type="button" id="btnCancelEdit" class="text-btn hidden">取消修订</button>
+          </div>
+
+          <form id="entryForm" class="entry-form" autocomplete="off">
+            <!-- 1. 终局顺位 -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label">终局顺位</label>
+                <span id="placementHint" class="field-hint">前四入席 · 登顶独奏</span>
+              </div>
+              <div id="placementGrid" class="placement-grid" role="radiogroup" aria-label="终局顺位">
+                <!-- 由 JS 渲染 1~8 -->
+              </div>
+            </div>
+
+            <!-- 2. 主修乐章 / S19 体系 -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label" for="lineupInput">主修乐章 · 阵容</label>
+                <button type="button" id="btnToggleLineupGroups" class="text-btn">展开全部曲谱 ▾</button>
+              </div>
+
+              <!-- 常用 / 快捷芯片 -->
+              <div id="quickLineupChips" class="chip-wrap"></div>
+
+              <!-- 展开的完整 S19 分类芯片 -->
+              <div id="fullLineupDrawer" class="lineup-drawer hidden"></div>
+
+              <!-- 可直接手写微调主阵容与副羁绊 -->
+              <div class="dual-inputs">
+                <input
+                  type="text"
+                  id="lineupInput"
+                  class="clean-input"
+                  placeholder="主体系（如：古典烬）"
+                  required
+                />
+                <input
+                  type="text"
+                  id="secondaryInput"
+                  class="clean-input"
+                  placeholder="副羁绊（选填）"
+                />
+              </div>
+            </div>
+
+            <!-- 3. 心境气象 -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label">心境气象</label>
+                <span id="moodDescHint" class="field-hint">思路清楚，顺势而为，进退有据</span>
+              </div>
+              <div id="moodSelector" class="mood-grid" role="radiogroup" aria-label="心境气象">
+                <!-- 由 JS 渲染 5 种心境 -->
+              </div>
+            </div>
+
+            <!-- 4. 寸心留白 -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label" for="noteInput">寸心留白</label>
+                <span class="field-hint">选填 · 一念所得或局中转折</span>
+              </div>
+              <textarea
+                id="noteInput"
+                class="clean-textarea"
+                rows="2"
+                placeholder="记下一处抉择、一段好旋律，或此刻的心境（留白亦无妨）……"
+              ></textarea>
+            </div>
+
+            <!-- 5. 细目选填折叠区（默认已智能填好，无需操心） -->
+            <div class="details-disclosure">
+              <button type="button" id="btnToggleDetails" class="disclosure-summary">
+                <span id="detailsSummaryText" class="summary-meta">排位 · 翡翠 IV · 约 34 分钟 · 此刻</span>
+                <span id="detailsCaret" class="summary-caret">细目选填 ▾</span>
+              </button>
+
+              <div id="detailsPanel" class="details-panel hidden">
+                <!-- 模式与时长 -->
+                <div class="detail-row two-col">
+                  <div>
+                    <label class="sub-label" for="modeSelect">对弈模式</label>
+                    <select id="modeSelect" class="clean-select"></select>
+                  </div>
+                  <div>
+                    <label class="sub-label" for="durationInput">驻足时长（分钟）</label>
+                    <div class="duration-box">
+                      <input type="number" id="durationInput" class="clean-input mono" min="5" max="90" value="34" />
+                      <div class="duration-quick">
+                        <button type="button" data-dur="22" class="mini-pill">22</button>
+                        <button type="button" data-dur="30" class="mini-pill">30</button>
+                        <button type="button" data-dur="38" class="mini-pill">38</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 段位刻度与胜点增减 -->
+                <div id="rankDetailRow" class="detail-row two-col">
+                  <div>
+                    <label class="sub-label">当前段位刻度</label>
+                    <div class="tier-select-group">
+                      <select id="majorTierSelect" class="clean-select"></select>
+                      <select id="subTierSelect" class="clean-select sub-tier-select"></select>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="sub-label" for="lpDeltaInput">胜点流转（选填）</label>
+                    <input
+                      type="number"
+                      id="lpDeltaInput"
+                      class="clean-input mono"
+                      placeholder="如 +38 或 -18"
+                      min="-120"
+                      max="200"
+                    />
+                  </div>
+                </div>
+
+                <!-- 对局时刻 -->
+                <div class="detail-row">
+                  <div class="sub-label-row">
+                    <label class="sub-label" for="playedAtInput">博弈时刻</label>
+                    <button type="button" id="btnNowTime" class="text-btn">设为此刻</button>
+                  </div>
+                  <input type="datetime-local" id="playedAtInput" class="clean-input mono" />
+                </div>
+
+                <!-- S19 舞台印记 -->
+                <div class="detail-row">
+                  <label class="sub-label">舞台印记（点选即记）</label>
+                  <div id="stageTagsWrap" class="chip-wrap compact"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 提交栏 -->
+            <div class="submit-row">
+              <button type="submit" id="btnSubmitEntry" class="primary-btn">
+                <span id="submitBtnText">落笔存档</span>
+                <span class="kbd-hint">⌘↵</span>
+              </button>
+            </div>
+          </form>
+        </section>
+      </aside>
+
+      <!-- 右侧：主卷宗与观澜台 -->
+      <section class="folio-pane">
+        <!-- 视图切换栏 -->
+        <nav class="folio-tabs" aria-label="视图切换">
+          <div class="tab-group">
+            <button type="button" class="folio-tab active" data-tab="observatory">
+              观澜 · 数据与状况
+            </button>
+            <button type="button" class="folio-tab" data-tab="lindo">
+              新谱 · 小北专栏 <span id="tabLindoCount" class="tab-count">0</span>
+            </button>
+            <button type="button" class="folio-tab" data-tab="chronicle">
+              卷宗 · 对局手札 <span id="tabEntryCount" class="tab-count">0</span>
+            </button>
+            <button type="button" class="folio-tab" data-tab="gleanings">
+              拾遗 · 知见与边界
+            </button>
+          </div>
+
+          <div class="tab-tools">
+            <button type="button" id="btnExportMd" class="text-btn" title="下载可读的 Markdown 弈事手札">
+              导出手札 (.md)
+            </button>
+            <span class="tool-sep">·</span>
+            <button type="button" id="btnExportJson" class="text-btn" title="备份 JSON 数据">
+              备份
+            </button>
+            <span class="tool-sep">·</span>
+            <label class="text-btn file-label" title="从备份 JSON 导入">
+              导入
+              <input type="file" id="inputImportJson" accept=".json,application/json" hidden />
+            </label>
+          </div>
+        </nav>
+
+        <!-- ==================== 视图一：观澜 · 数据与状况 ==================== -->
+        <div id="view-observatory" class="folio-view active">
+          <!-- Life OS 观照语：结合近期心境、时段与节奏的温润镜鉴 -->
+          <section id="mirrorCallout" class="mirror-callout">
+            <div class="mirror-ornament">观照</div>
+            <div class="mirror-body">
+              <p id="mirrorHeadline" class="mirror-headline">新季初启，静候落笔。</p>
+              <p id="mirrorSubtext" class="mirror-subtext">
+                S19【棱彩音乐盛典】今日启幕。在左侧点选顺位、乐章与心境，十秒即可留下一局痕迹。
+              </p>
+            </div>
+          </section>
+
+          <!-- 四维核心脉络 -->
+          <section class="metrics-grid">
+            <article class="metric-card">
+              <span class="metric-label">驻足辰光</span>
+              <div id="metricTime" class="metric-value">0 分钟</div>
+              <div id="metricTimeSub" class="metric-sub">尚无对局沉淀</div>
+            </article>
+
+            <article class="metric-card">
+              <span class="metric-label">棋枰气象 · 均顺位</span>
+              <div id="metricAvgPlace" class="metric-value mono">—</div>
+              <div id="metricTop4Sub" class="metric-sub">前四入席 — · 登顶 —</div>
+            </article>
+
+            <article class="metric-card">
+              <span class="metric-label">心境澄明度</span>
+              <div id="metricCalmRate" class="metric-value mono">—</div>
+              <div id="metricMoodSub" class="metric-sub">澄明 / 尽兴 / 求索占比</div>
+            </article>
+
+            <article class="metric-card">
+              <span class="metric-label">当前赛季刻度</span>
+              <div id="metricCurrentTier" class="metric-value serif-sm">翡翠 IV</div>
+              <div id="metricTodayRhythm" class="metric-sub">今日驻足 0 分钟</div>
+            </article>
+          </section>
+
+          <!-- 近局五线谱流转图（顺位 1~8 + 心境着色） -->
+          <section class="card panel-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">近局谱线 · 顺位与心境流转</h3>
+                <p class="panel-desc">以四、五名之间为入席分水线，圆点色泽映照当局心境，悬停可阅寸心笔记</p>
+              </div>
+              <div class="legend-inline">
+                <span class="legend-item"><i class="dot dot-sage"></i>澄明</span>
+                <span class="legend-item"><i class="dot dot-amber"></i>尽兴</span>
+                <span class="legend-item"><i class="dot dot-slate"></i>求索</span>
+                <span class="legend-item"><i class="dot dot-ochre"></i>微澜</span>
+                <span class="legend-item"><i class="dot dot-terracotta"></i>倦怠</span>
+              </div>
+            </div>
+            <div id="trajectoryContainer" class="chart-stage"></div>
+            <div id="chartTooltip" class="chart-tooltip hidden"></div>
+          </section>
+
+          <!-- 双栏观照：心境对照 & 四时辰光 -->
+          <div class="two-panel-grid">
+            <section class="card panel-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">心境气象对照</h3>
+                  <p class="panel-desc">观察不同心绪下的博弈结果与精力投向</p>
+                </div>
+              </div>
+              <div id="moodBreakdown" class="breakdown-list"></div>
+            </section>
+
+            <section class="card panel-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">四时博弈节律</h3>
+                  <p class="panel-desc">晨光、午后、灯下与夜深的驻足分布</p>
+                </div>
+              </div>
+              <div id="periodBreakdown" class="breakdown-list"></div>
+            </section>
+          </div>
+
+          <!-- 双栏沉淀：S19 常伴乐章 & 近期辰光留痕历 -->
+          <div class="two-panel-grid">
+            <section class="card panel-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">S19 常伴乐章谱</h3>
+                  <p class="panel-desc">自动汇总你偏爱的厂牌曲风、入席率与顺位</p>
+                </div>
+              </div>
+              <div id="lineupAffinity" class="breakdown-list"></div>
+            </section>
+
+            <section class="card panel-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">廿八日辰光印记</h3>
+                  <p class="panel-desc">近四周每日博弈时长深浅，留白亦是生活</p>
+                </div>
+              </div>
+              <div id="rhythmCalendar" class="rhythm-calendar"></div>
+            </section>
+          </div>
+        </div>
+
+        <!-- ==================== 视图二：新谱 · 小北专栏 ==================== -->
+        <div id="view-lindo" class="folio-view">
+          <!-- 题头与同步状态 -->
+          <section class="card panel-card lindo-hero-card">
+            <div class="lindo-hero-row">
+              <div>
+                <div class="lindo-title-wrap">
+                  <h3 class="panel-title">林小北Lindo · 公众号新谱集</h3>
+                  <span class="client-scope-note">仅收金铲铲与双端适用 · 自动拒收云顶专属</span>
+                </div>
+                <p id="lindoSyncMeta" class="panel-desc">
+                  正在读取公众号本地卷宗…
+                </p>
+              </div>
+
+              <div class="lindo-hero-actions">
+                <button type="button" id="btnToggleManualPaste" class="ghost-btn">
+                  + 今日速导 / 批量拆码
+                </button>
+                <button type="button" id="btnToggleRssConfig" class="ghost-btn" title="配置 WeWe-RSS 等实时公众号订阅地址，实现当日零延迟同步">
+                  实时源设置
+                </button>
+                <button type="button" id="btnRefreshLindo" class="ghost-btn">
+                  ↻ 同步最新推文
+                </button>
+              </div>
+            </div>
+
+            <!-- 当日新推尚未到凌晨归档时间时的温润提示 -->
+            <div id="lindoTodayNotice" class="lindo-today-notice hidden"></div>
+
+            <!-- 实时 RSS / WeWe-RSS 订阅源配置抽屉 -->
+            <form id="rssConfigForm" class="manual-paste-drawer hidden">
+              <div class="sub-label-row">
+                <span class="sub-label">实时公众号订阅源（选填 · 支持本地 WeWe-RSS `.json` / `.rss` / `.atom` 地址，配置后可零延迟拉取当日刚发推文）</span>
+              </div>
+              <div class="manual-paste-top">
+                <input
+                  type="url"
+                  id="rssUrlInput"
+                  class="clean-input mono"
+                  placeholder="例如：http://127.0.0.1:4000/feeds/MP_WXS_MzIzNDM2MDI4Ng==.json（留空保存可清除）"
+                />
+                <button type="submit" class="primary-btn compact-btn">保存并同步</button>
+              </div>
+            </form>
+
+            <!-- 今日微信推文 / 批量阵容码速导抽屉 -->
+            <form id="manualLindoForm" class="manual-paste-drawer hidden">
+              <div class="sub-label-row">
+                <span class="sub-label">支持三种免翻阅导入：① 在微信打开今日推文 `⌘A` 全选复制粘贴（含多套阵容会自动拆成独立卡片，并自动给同名 S19 攻略卡补齐阵容码） ② 粘贴公众号回复的一整批 `#林小北-...#` 代码 ③ 粘贴 `mp.weixin.qq.com/s/...` 链接</span>
+              </div>
+              <div id="manualGateAlert" class="gate-alert hidden"></div>
+              <div class="manual-paste-top">
+                <input
+                  type="text"
+                  id="manualLindoTitle"
+                  class="clean-input"
+                  placeholder="标题（批量多阵容请留空以自动拆分为独立卡片；单篇可填如：【铲S19】古典乐烬）"
+                />
+                <button type="submit" id="btnSubmitManualLindo" class="primary-btn compact-btn">一键拆解收入专栏</button>
+              </div>
+              <textarea
+                id="manualLindoText"
+                class="clean-textarea"
+                rows="4"
+                placeholder="直接在此粘贴微信全文、整串阵容码或分享链接——系统将自动剔除云顶代码，拆解出全部金铲铲强势阵容与阵容码……"
+                required
+              ></textarea>
+            </form>
+          </section>
+
+          <!-- 筛选栏：赛季范围 + 端别属性 + 检索 -->
+          <section class="card filter-bar-card">
+            <div class="filter-row">
+              <div class="filter-pills" id="lindoSeasonPills">
+                <button type="button" class="filter-pill active" data-sfilter="S19">
+                  当前赛季 · S19
+                </button>
+                <button type="button" class="filter-pill" data-sfilter="all">
+                  全部铲铲推文（含返场 S16 等）
+                </button>
+              </div>
+
+              <div class="filter-controls">
+                <select id="lindoScopeSelect" class="clean-select compact-select">
+                  <option value="all">金铲铲 + 双端适用</option>
+                  <option value="jcc_only">仅看金铲铲专属</option>
+                  <option value="dual">仅看双端适用</option>
+                  <option value="with_code">仅看附铲铲阵容码</option>
+                </select>
+                <input
+                  type="search"
+                  id="searchLindoInput"
+                  class="clean-input compact-input"
+                  placeholder="检索阵容、英雄、解锁或装备…"
+                />
+              </div>
+            </div>
+          </section>
+
+          <!-- 阵容卡片流 -->
+          <div id="lindoArticlesList" class="lindo-list"></div>
+        </div>
+
+        <!-- ==================== 视图三：卷宗 · 对局手札 ==================== -->
+        <div id="view-chronicle" class="folio-view">
+          <section class="card filter-bar-card">
+            <div class="filter-row">
+              <div class="filter-pills" id="placementFilterPills">
+                <button type="button" class="filter-pill active" data-pfilter="all">全部对局</button>
+                <button type="button" class="filter-pill" data-pfilter="first">登顶 (1)</button>
+                <button type="button" class="filter-pill" data-pfilter="top4">前四入席 (1–4)</button>
+                <button type="button" class="filter-pill" data-pfilter="bot4">后四暂歇 (5–8)</button>
+              </div>
+
+              <div class="filter-controls">
+                <select id="moodFilterSelect" class="clean-select compact-select">
+                  <option value="all">所有心境</option>
+                </select>
+                <input
+                  type="search"
+                  id="searchChronicleInput"
+                  class="clean-input compact-input"
+                  placeholder="检索乐章、印记或寸心文字…"
+                />
+              </div>
+            </div>
+          </section>
+
+          <div id="chronicleList" class="chronicle-list"></div>
+        </div>
+
+        <!-- ==================== 视图三：拾遗 · 知见与边界 ==================== -->
+        <div id="view-gleanings" class="folio-view">
+          <!-- 个人节律设置 -->
+          <section class="card panel-card rhythm-prefs-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Life OS 节律刻度</h3>
+                <p class="panel-desc">设定温和的驻足提醒线——并非严苛禁令，而是对自身时间与精力的尊重</p>
+              </div>
+            </div>
+            <div class="prefs-grid">
+              <div class="pref-item">
+                <label class="sub-label" for="prefDailyLimit">单日从容时长上限（分钟）</label>
+                <div class="pref-control">
+                  <input type="number" id="prefDailyLimit" class="clean-input mono small-num" min="30" max="480" step="15" value="120" />
+                  <span class="pref-note">超出后「观照语」将温和提示歇枰</span>
+                </div>
+              </div>
+              <div class="pref-item">
+                <label class="sub-label" for="prefLateHour">夜深止弈提醒时刻（整点）</label>
+                <div class="pref-control">
+                  <select id="prefLateHour" class="clean-select compact-select">
+                    <option value="22">22:00 之后</option>
+                    <option value="23" selected>23:00 之后</option>
+                    <option value="0">00:00 之后</option>
+                  </select>
+                  <span class="pref-note">记录子夜对局时标记为「夜深」</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 新增拾遗便笺 -->
+          <section class="card panel-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">添一则拾遗或自我约定</h3>
+                <p class="panel-desc">将跨局沉淀的 S19 弈理或个人边界留存此处，免于淹没在单局流水里</p>
+              </div>
+            </div>
+            <form id="insightForm" class="insight-form">
+              <div class="insight-form-top">
+                <select id="insightCategory" class="clean-select compact-select">
+                  <option value="craft">S19 弈理拾遗</option>
+                  <option value="boundary">止弈边界 · 自我尊重</option>
+                </select>
+                <input
+                  type="text"
+                  id="insightTitle"
+                  class="clean-input"
+                  placeholder="题名（如：真实伤害 A/B 面切换节点 / 连败两局即起身泡茶）"
+                  required
+                />
+                <button type="submit" class="primary-btn compact-btn">收入卷中</button>
+              </div>
+              <textarea
+                id="insightContent"
+                class="clean-textarea"
+                rows="2"
+                placeholder="简记原委或体会……"
+                required
+              ></textarea>
+            </form>
+          </section>
+
+          <!-- 双栏展示：止弈边界 & S19 弈理拾遗 -->
+          <div class="two-panel-grid">
+            <section class="card panel-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">止弈边界 · 自我尊重</h3>
+                  <p class="panel-desc">珍视时间的心法与分寸</p>
+                </div>
+              </div>
+              <div id="boundaryInsightsList" class="insights-stack"></div>
+            </section>
+
+            <section class="card panel-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">S19 弈理拾遗</h3>
+                  <p class="panel-desc">棱彩音乐盛典的常青知见</p>
+                </div>
+              </div>
+              <div id="craftInsightsList" class="insights-stack"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="colophon">
+      <span>LIFE OS / AUTO CHESS · 枰间留痕</span>
+      <span>·</span>
+      <span>本地文件沉淀：<code>data/chronicle.json</code> &amp; <code>弈事手札_S19.md</code></span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="s19-presets.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

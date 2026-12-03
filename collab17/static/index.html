@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>合奏十七 · 演武堂 ｜ Life OS Auto Chess (S19)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- 顶部眉栏：Life OS 视觉同源，独立专项器物 -->
+    <header class="masthead">
+      <div class="masthead-brand">
+        <div class="eyebrow">
+          <span class="eyebrow-os">LIFE OS</span>
+          <span class="eyebrow-sep">/</span>
+          <span>AUTO CHESS</span>
+          <span class="eyebrow-dot">·</span>
+          <span class="season-pill">S19 棱彩音乐盛典 · 专项演武</span>
+        </div>
+        <div class="title-row">
+          <h1 class="app-title">合奏十七 · 演武堂</h1>
+          <p class="app-motto">两键速锁本局合奏，顺牌叠满二十灵光，九级九羁绊唤史密奇，十级偕娑娜稳开三合奏。</p>
+        </div>
+      </div>
+
+      <div class="masthead-actions">
+        <div id="syncBadge" class="sync-badge" title="与枰间留痕共享 data/chronicle.json 与 弈事手札_S19.md">
+          <span class="sync-dot"></span>
+          <span id="syncText">连接共享卷宗…</span>
+        </div>
+
+        <button type="button" id="btnRefreshTactics" class="ghost-btn" title="从 tactics.tools 同步最新 S19 合奏组合胜率与登场率">
+          刷新 Tactics 数据
+        </button>
+
+        <a id="linkChronicleApp" href="http://127.0.0.1:5190" target="_blank" rel="noopener" class="ghost-btn link-btn" title="打开「枰间留痕」主手札（数据实时互通）">
+          前往枰间留痕 ↗
+        </a>
+
+        <button type="button" id="btnTheme" class="ghost-btn" title="切换宣纸昼间与夜阑静读主题（与枰间留痕同步）">
+          <span id="themeLabel">夜阑 · 暮</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 全局常驻：本局已锁定合奏状态条（跨选项卡随时可见、随时秒切） -->
+    <section id="pinnedLockBar" class="pinned-lock-bar">
+      <div class="pinned-left">
+        <span class="pinned-eyebrow">当前锁定合奏组</span>
+        <div class="pinned-group-head">
+          <span id="pinnedGroupCode" class="group-code-pill">#36</span>
+          <span id="pinnedGroupTier" class="tier-pill sage">S+ · 天胡原住民</span>
+        </div>
+        <div id="pinnedGroupUnits" class="pinned-units-row"></div>
+      </div>
+
+      <div class="pinned-right">
+        <!-- 实战 20 次灵光一闪轻量化拨盘 -->
+        <div class="insp-tracker" title="娑娜解锁前置：合奏弈子在玩家对战中触发 20 次【灵光一闪】（受击或造成伤害8次触发1次）">
+          <div class="insp-top">
+            <span class="insp-label">娑娜前置 · 灵光一闪</span>
+            <span id="inspCounterText" class="insp-num mono">0 / 20</span>
+          </div>
+          <div class="insp-bar-track">
+            <div id="inspBarFill" class="insp-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="insp-btns">
+            <button type="button" class="mini-step-btn" data-insp-delta="-1">-1</button>
+            <button type="button" class="mini-step-btn" data-insp-delta="3" title="3合奏每场战斗约触发3次">+3 (一战)</button>
+            <button type="button" class="mini-step-btn" data-insp-delta="20">已满20 ✓</button>
+            <button type="button" class="mini-step-btn subtle" data-insp-reset="1">归零</button>
+          </div>
+        </div>
+
+        <div class="pinned-cta-col">
+          <button type="button" id="btnQuickChangeGroup" class="ghost-btn">重选合奏组</button>
+          <button type="button" id="btnQuickLogGame" class="primary-btn compact-btn">本局落笔复盘</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 主功能选项卡导航 -->
+    <nav class="main-tabs" aria-label="主视图切换">
+      <div class="tab-group">
+        <button type="button" class="main-tab active" data-tab="blueprint">
+          1. 本局推演 · 过渡与十七 Flex
+        </button>
+        <button type="button" class="main-tab" data-tab="picker">
+          2. 合奏组合选项卡 <span class="tab-badge">40组</span>
+        </button>
+        <button type="button" class="main-tab" data-tab="sandbox">
+          3. 实战配阵沙盘 <span id="sandboxCountBadge" class="tab-badge">10人</span>
+        </button>
+        <button type="button" class="main-tab" data-tab="chronicle">
+          4. 演武复盘 · 互通卷宗 <span id="practiceCountBadge" class="tab-badge">0</span>
+        </button>
+      </div>
+
+      <div class="tab-meta">
+        <span id="tacticsSyncMeta" class="meta-note">Tactics.tools S19 数据已就绪</span>
+      </div>
+    </nav>
+
+    <!-- ==================== 选项卡 1：本局推演 · 过渡与十七 Flex ==================== -->
+    <section id="view-blueprint" class="tab-view active">
+      <!-- 顶部控制：开局装备倾向 & 战术总纲 -->
+      <div class="card strategy-banner-card">
+        <div class="strategy-banner-top">
+          <div class="strategy-summary-wrap">
+            <div class="summary-kicker">
+              <span id="bpGroupTitle" class="serif-bold">第 #36 组合奏 · 演武路线总纲</span>
+              <span id="bpTacticsStat" class="stat-inline-pill">Tactics 3合奏均顺 --</span>
+            </div>
+            <p id="bpSummaryHeadline" class="strategy-headline"></p>
+          </div>
+
+          <div class="bias-controls">
+            <span class="sub-label">本局散件倾向</span>
+            <div id="equipBiasGroup" class="segmented-control">
+              <button type="button" class="seg-btn active" data-bias="balanced">均衡混伤</button>
+              <button type="button" class="seg-btn" data-bias="ap">泪滴大棒多 (偏琴女)</button>
+              <button type="button" class="seg-btn" data-bias="ad">大剑攻速多 (偏泽丽/鼠)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 三大核心神装与代持速览 -->
+        <div class="item-guide-strip">
+          <div class="item-role-box ap-box">
+            <div class="item-role-head">
+              <span class="role-tag ap">10级主核 · 7费娑娜</span>
+              <span id="holderApBadge" class="holder-pill">前期代持：--</span>
+            </div>
+            <p class="item-list-text"><strong>推荐神装：</strong>蓝霸符 / 朔极之矛 / 适应性头盔 ＋ 珠光护手 / 大帽 / 虚空之杖 / 红霸符</p>
+            <p class="item-tip-text">核心机制：【音乐总监】将所有<strong>额外攻击力与攻速全额转化为法强</strong>（3合奏双攻、聚光灯双攻、迅击全队攻速皆变娑娜纯法强！）</p>
+          </div>
+
+          <div class="item-role-box ad-box">
+            <div class="item-role-head">
+              <span class="role-tag ad">9级跳板&副核 · 7费史密奇 / 5费泽丽</span>
+              <span id="holderAdBadge" class="holder-pill">前期代持：--</span>
+            </div>
+            <p class="item-list-text"><strong>史密奇：</strong>血手 / 夜之锋刃 / 饮血剑 / 巨杀 / 泰坦（优先带秘银等神器光装）｜ <strong>泽丽/女枪：</strong>无尽 / 轻语 / 链枷</p>
+            <p class="item-tip-text">核心机制：9级激活 ≥9 非单人羁绊解锁史密奇；史密奇每释放15节拍值<strong>额外印出1枚未激活羁绊纹章</strong>滚雪球！</p>
+          </div>
+
+          <div class="item-role-box tank-box">
+            <div class="item-role-head">
+              <span class="role-tag tank">前排主坦 · 5费蒙多 / 芮尔 / 4费蕾欧娜</span>
+              <span id="holderTankBadge" class="holder-pill">前期代持：--</span>
+            </div>
+            <p class="item-list-text"><strong>推荐肉装：</strong>狂徒铠甲 / 振奋盔甲 / 石像鬼石板甲 / 薄暮法袍；多余拳套直接合<strong>窃贼手套</strong>给高费副坦</p>
+            <p id="midBridgeHint" class="item-tip-text">中期4费换队桥梁：--</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 阶段一 & 阶段二 双栏对照：前期3合奏打工 -> 9级9羁绊秒锁史密奇 -->
+      <div class="stage-dual-grid">
+        <!-- 阶段一：Lv6 过渡 -->
+        <article class="card stage-card">
+          <div class="stage-card-header">
+            <div>
+              <span id="earlyStageBadge" class="stage-step-pill early">Stage 2–3 · Lv6 过渡</span>
+              <h2 id="earlyStageTitle" class="section-title">3 合奏连胜稳血 · 叠满 20 次灵光一闪</h2>
+            </div>
+            <button type="button" id="btnSendEarlyToSandbox" class="ghost-btn small-btn">载入沙盘微调</button>
+          </div>
+          <p id="earlyStageSubtitle" class="stage-desc"></p>
+
+          <div id="earlyMetricsRow" class="board-metrics-row"></div>
+          <div id="earlyBoardGrid" class="unit-board-grid cols-6"></div>
+          <div id="earlyTraitsWrap" class="trait-chips-wrap"></div>
+          <div id="earlyUnlocksWrap" class="unlock-notes-wrap"></div>
+        </article>
+
+        <!-- 阶段二：Lv9 史密奇解锁跳板 -->
+        <article class="card stage-card highlight-amber">
+          <div class="stage-card-header">
+            <div>
+              <span id="midStageBadge" class="stage-step-pill mid">Stage 4–5 · Lv9 跳板</span>
+              <h2 id="midStageTitle" class="section-title">9 级 ≥9 非单人羁绊 · 秒锁 7 费史密奇</h2>
+            </div>
+            <button type="button" id="btnSendMidToSandbox" class="ghost-btn small-btn">载入沙盘微调</button>
+          </div>
+          <p id="midStageSubtitle" class="stage-desc"></p>
+
+          <div id="midMetricsRow" class="board-metrics-row"></div>
+          <div id="midBoardGrid" class="unit-board-grid cols-5"></div>
+          <div id="midTraitsWrap" class="trait-chips-wrap"></div>
+          <div id="midUnlocksWrap" class="unlock-notes-wrap"></div>
+        </article>
+      </div>
+
+      <!-- 阶段三：10级「合奏十七」大成阵容与 3 套 Flex 变阵 -->
+      <article class="card endgame-card">
+        <div class="endgame-header">
+          <div>
+            <span class="stage-step-pill endgame">Stage 6+ · Lv10 终章大成</span>
+            <h2 class="section-title">10 级「合奏十七」大成构筑与三向 Flex 变阵（必开 3 合奏）</h2>
+            <p class="section-subtitle">娑娜自带【合奏】，10 级只需保留本局 2 张最优合奏弈子即可稳开 3 合奏，其余卡位围绕史密奇与五费群星自由 Flex</p>
+          </div>
+
+          <div class="endgame-actions">
+            <button type="button" id="btnSendEndgameToSandbox" class="primary-btn compact-btn">
+              将当前 10 级阵载入沙盘 ▸
+            </button>
+          </div>
+        </div>
+
+        <!-- 3 套 Flex 变阵切换器 -->
+        <div id="variantTabs" class="variant-tabs" role="tablist"></div>
+
+        <!-- 当前选中 Flex 变阵详情 -->
+        <div class="endgame-body">
+          <div class="endgame-info-bar">
+            <p id="endgameVariantDesc" class="endgame-desc"></p>
+            <div id="endgameMetricsRow" class="board-metrics-row"></div>
+          </div>
+
+          <!-- 娑娜【音乐总监】客串乐队推荐条 -->
+          <div id="sonaProducerBanner" class="sona-producer-banner"></div>
+
+          <!-- 10人口大成棋盘 -->
+          <div id="endgameBoardGrid" class="unit-board-grid cols-5 large-tiles"></div>
+
+          <!-- 激活羁绊全览 -->
+          <div id="endgameTraitsWrap" class="trait-chips-wrap"></div>
+
+          <!-- 解锁条件核对 & 未搜到5费时的保底3合奏替补方案 -->
+          <div class="endgame-foot-grid">
+            <div id="endgameUnlocksWrap" class="unlock-notes-wrap"></div>
+            <div id="backupPairsBox" class="backup-pairs-box"></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== 选项卡 2：合奏组合选项卡（40组全图谱与两键速锁） ==================== -->
+    <section id="view-picker" class="tab-view">
+      <div class="card picker-filter-card">
+        <div class="picker-header-row">
+          <div>
+            <h2 class="section-title">对局合奏组合速锁器（S19 全部 40 组预设池）</h2>
+            <p class="section-subtitle">
+              实战用法：在 1~2 阶段商店看到任意带【合奏】标志的弈子，轻点下方对应头像（通常点选 <strong>1~2 名弈子</strong> 即可唯一锁定本局合奏组！）
+            </p>
+          </div>
+          <div class="picker-reset-box">
+            <input
+              type="search"
+              id="unitSearchInput"
+              class="clean-input search-input"
+              placeholder="搜弈子名/外号（如：狗头、死歌、蒙多、卡牌）…"
+            />
+            <button type="button" id="btnClearSeenUnits" class="ghost-btn small-btn">清空已选弈子</button>
+          </div>
+        </div>
+
+        <!-- 已点选的本局所见合奏弈子 -->
+        <div id="selectedSeenBar" class="selected-seen-bar hidden">
+          <span class="seen-label">本局商店已见合奏弈子：</span>
+          <div id="selectedSeenChips" class="chip-wrap"></div>
+          <span id="matchCountHint" class="match-count-hint">匹配 40 组</span>
+        </div>
+
+        <!-- 按费用分组的 55 名合奏候选弈子点选矩阵 -->
+        <div id="collabUnitFilterMatrix" class="unit-filter-matrix"></div>
+      </div>
+
+      <!-- 40 组卡片筛选与排序工具栏 -->
+      <div class="groups-toolbar">
+        <div id="groupTierFilter" class="segmented-control">
+          <button type="button" class="seg-btn active" data-tier="all">全部组合 (40)</button>
+          <button type="button" class="seg-btn" data-tier="S+">S+ 天胡原住民</button>
+          <button type="button" class="seg-btn" data-tier="S">S 顺滑直通</button>
+          <button type="button" class="seg-btn" data-tier="A">A 灵巧拼图</button>
+          <button type="button" class="seg-btn" data-tier="5cost">含 5 费合奏卡</button>
+          <button type="button" class="seg-btn" data-tier="practiced">我已演武过</button>
+        </div>
+
+        <div class="sort-box">
+          <label for="groupSortSelect" class="sub-label">排序：</label>
+          <select id="groupSortSelect" class="clean-select compact-select">
+            <option value="tier">按十七契合度优先</option>
+            <option value="place">按 Tactics 3合奏平均顺位</option>
+            <option value="id">按组合编号 (#01–#40)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 40 组合奏卡片网格 -->
+      <div id="collabGroupsGrid" class="collab-groups-grid"></div>
+    </section>
+
+    <!-- ==================== 选项卡 3：实战配阵沙盘（自由换牌 / 转职纹章 / 史密奇9羁绊核查） ==================== -->
+    <section id="view-sandbox" class="tab-view">
+      <div class="sandbox-layout">
+        <!-- 左侧：实时棋盘与验算仪表盘 -->
+        <div class="card sandbox-stage-card">
+          <div class="sandbox-top-bar">
+            <div>
+              <h2 class="section-title">实战 Flex 配阵验算沙盘</h2>
+              <p class="section-subtitle">点击棋盘弈子可下阵，点击右侧候选池上阵；实时核验【3合奏】与【9级史密奇 ≥9 非单人羁绊】红绿灯</p>
+            </div>
+            <div class="sandbox-quick-loads">
+              <button type="button" class="ghost-btn small-btn" data-load-preset="early">载入Lv6过渡</button>
+              <button type="button" class="ghost-btn small-btn" data-load-preset="lv9">载入Lv9史密奇跳板</button>
+              <button type="button" class="ghost-btn small-btn" data-load-preset="lv10">载入Lv10标准十七</button>
+              <button type="button" id="btnClearSandbox" class="text-btn">清空棋盘</button>
+            </div>
+          </div>
+
+          <!-- 三大关键指标红绿灯面板 -->
+          <div class="sandbox-kpi-grid">
+            <div id="sbKpiCollab" class="sb-kpi-box">
+              <span class="sb-kpi-label">合奏羁绊状态</span>
+              <strong id="sbKpiCollabVal" class="sb-kpi-val mono">0 / 3</strong>
+              <span id="sbKpiCollabSub" class="sb-kpi-sub">目标：配合娑娜开出 3 合奏</span>
+            </div>
+            <div id="sbKpiSmeech" class="sb-kpi-box">
+              <span class="sb-kpi-label">非单人羁绊数（史密奇解锁线）</span>
+              <strong id="sbKpiSmeechVal" class="sb-kpi-val mono">0 / 9</strong>
+              <span id="sbKpiSmeechSub" class="sb-kpi-sub">9级需 ≥9 项非单人羁绊解锁史密奇</span>
+            </div>
+            <div id="sbKpiJazz" class="sb-kpi-box">
+              <span class="sb-kpi-label">爵士乐全队增幅</span>
+              <strong id="sbKpiJazzVal" class="sb-kpi-val mono">+0% 血 / +0% 伤</strong>
+              <span id="sbKpiJazzSub" class="sb-kpi-sub">由非单人羁绊总数实时乘算</span>
+            </div>
+          </div>
+
+          <!-- 娑娜客串乐队选择 & K/DA 星级假设 -->
+          <div class="sandbox-controls-strip">
+            <div class="sb-ctrl-item">
+              <label for="sbSonaBandSelect" class="sub-label">娑娜【音乐总监】客串乐队：</label>
+              <select id="sbSonaBandSelect" class="clean-select compact-select">
+                <option value="auto">智能推荐最优乐队</option>
+                <option value="DA_KDA19">K/DA（凑总星级）</option>
+                <option value="DA_Heartsteel19">心之钢（单挂即亮1阶）</option>
+                <option value="DA_Pentakill19">五杀乐队</option>
+                <option value="DA_TrueDamage19">真实伤害</option>
+                <option value="DA_IonicSpark19">离子火花</option>
+              </select>
+            </div>
+
+            <label class="checkbox-pill" title="勾选后默认按后期高费K/DA二星计算总星级；取消勾选可模拟刚上9级全员1星时的最严苛史密奇解锁条件">
+              <input type="checkbox" id="sbAssume2StarCheck" checked />
+              <span>按后期 2★ 计算 K/DA 星级（测 9 级全 1★ 解锁时可取消勾选）</span>
+            </label>
+          </div>
+
+          <!-- 转职纹章开关栏 -->
+          <div class="emblem-bar">
+            <span class="sub-label">持有的转职纹章（点击增减）：</span>
+            <div id="sandboxEmblemChips" class="chip-wrap compact"></div>
+          </div>
+
+          <!-- 当前沙盘棋子 -->
+          <div class="sandbox-board-header">
+            <span id="sbUnitCountLabel" class="serif-bold">当前登场弈子（0 / 10）</span>
+            <span id="sbNearTraitsHint" class="near-traits-hint"></span>
+          </div>
+          <div id="sandboxBoardGrid" class="unit-board-grid cols-5 large-tiles"></div>
+
+          <!-- 沙盘激活羁绊 -->
+          <div id="sandboxTraitsWrap" class="trait-chips-wrap"></div>
+          <div id="sandboxUnlocksWrap" class="unlock-notes-wrap"></div>
+        </div>
+
+        <!-- 右侧：全量 S19 弈子选择器 -->
+        <aside class="card sandbox-pool-card">
+          <div class="pool-header">
+            <h3 class="panel-title">S19 弈子库（点击上下阵）</h3>
+            <input
+              type="search"
+              id="sbPoolSearch"
+              class="clean-input"
+              placeholder="搜索弈子名称、羁绊或费用…"
+            />
+            <div id="sbPoolFilterTabs" class="chip-wrap compact">
+              <button type="button" class="chip active" data-pool="recommended">十七核心&本组合奏</button>
+              <button type="button" class="chip" data-pool="high">5费 & 7费</button>
+              <button type="button" class="chip" data-pool="4">4费</button>
+              <button type="button" class="chip" data-pool="3">3费</button>
+              <button type="button" class="chip" data-pool="low">1–2费</button>
+              <button type="button" class="chip" data-pool="all">全部 (94)</button>
+            </div>
+          </div>
+          <div id="sandboxUnitPool" class="sandbox-unit-pool"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== 选项卡 4：演武复盘 · 与「枰间留痕」数据互通 ==================== -->
+    <section id="view-chronicle" class="tab-view">
+      <div class="chronicle-layout">
+        <!-- 左侧：专项演武落笔台（直写共享 data/chronicle.json） -->
+        <aside class="card practice-form-card">
+          <div class="card-header">
+            <div>
+              <h2 class="section-title">落笔一局 · 合奏十七演武</h2>
+              <p class="section-subtitle">存档后实时同步至「枰间留痕」对局卷宗与 `弈事手札_S19.md`</p>
+            </div>
+          </div>
+
+          <form id="practiceForm" class="practice-form" autocomplete="off">
+            <!-- 自动关联的合奏组与变阵分支 -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label" for="logGroupSelect">本局合奏组与定阵方向</label>
+                <span class="field-hint">默认继承上方已锁定的合奏组</span>
+              </div>
+              <div class="dual-inputs">
+                <select id="logGroupSelect" class="clean-select"></select>
+                <select id="logVariantSelect" class="clean-select">
+                  <option value="标准爵士十七">标准爵士十七</option>
+                  <option value="法系编舞十七">法系编舞 R&B 十七</option>
+                  <option value="高费金橙十七">高费金橙十七</option>
+                  <option value="9级史密奇九五">止步 9 级史密奇九五</option>
+                  <option value="中途受阻未成型">中途受阻 / 临时转阵</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 终局顺位 1~8 -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label">终局顺位</label>
+                <span id="logPlaceHint" class="field-hint">前四入席 · 登顶独奏</span>
+              </div>
+              <div id="logPlacementGrid" class="placement-grid"></div>
+            </div>
+
+            <!-- 合奏十七专项节点核对（复盘关键执行力） -->
+            <div class="field-group">
+              <label class="field-label">本局关键节点达成度（多选）</label>
+              <div class="milestone-checks">
+                <label class="check-card">
+                  <input type="checkbox" id="chkEarly3Collab" checked />
+                  <span>前中期顺开 3 合奏叠满 20 灵光</span>
+                </label>
+                <label class="check-card">
+                  <input type="checkbox" id="chkLv9Smeech" checked />
+                  <span>9 级满 9 羁绊解锁 7 费史密奇</span>
+                </label>
+                <label class="check-card">
+                  <input type="checkbox" id="chkLv10Sona" checked />
+                  <span>成功升 10 解锁 7 费娑娜</span>
+                </label>
+                <label class="check-card">
+                  <input type="checkbox" id="chkFinal3Collab" checked />
+                  <span>10 级终局配娑娜开出 3 合奏</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 心境气象（与枰间留痕完全一致） -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label">心境气象</label>
+                <span id="logMoodHint" class="field-hint">思路清楚，顺势而为，进退有据</span>
+              </div>
+              <div id="logMoodGrid" class="mood-grid"></div>
+            </div>
+
+            <!-- 段位刻度（大段+罗马小段选择，支持切手写）与胜点填写（自动读取共享 profile） -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label" for="logMajorTierSelect">当前段位刻度（互通 · 选择＋填写）</label>
+                <button type="button" id="btnToggleCustomTier" class="text-btn">手写自定义 ▾</button>
+              </div>
+              <div id="tierSelectRow" class="tier-select-combo">
+                <select id="logMajorTierSelect" class="clean-select" aria-label="大段位"></select>
+                <select id="logSubTierSelect" class="clean-select sub-tier-select" aria-label="小段位"></select>
+              </div>
+              <input
+                type="text"
+                id="logCustomTierInput"
+                class="clean-input hidden"
+                placeholder="自由输入段位称呼（如：双人铂金 II / 黄金 IV）"
+              />
+              <div class="lp-dual-row">
+                <div>
+                  <label class="sub-label" for="logCurrentLpInput">当前胜点 LP（可直改）</label>
+                  <input
+                    type="number"
+                    id="logCurrentLpInput"
+                    class="clean-input mono"
+                    min="0"
+                    max="4000"
+                    placeholder="如 89"
+                  />
+                </div>
+                <div>
+                  <label class="sub-label" for="logLpDeltaInput">本局增减 ±LP（选填）</label>
+                  <input
+                    type="number"
+                    id="logLpDeltaInput"
+                    class="clean-input mono"
+                    min="-150"
+                    max="300"
+                    placeholder="如 +43 或 -18"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- 寸心复盘手记 -->
+            <div class="field-group">
+              <label class="field-label" for="logNoteInput">演武寸心 · Flex 复盘笔记</label>
+              <textarea
+                id="logNoteInput"
+                class="clean-textarea"
+                rows="2"
+                placeholder="记下本局过渡得失、史密奇或娑娜登场时机、留牌体会……"
+              ></textarea>
+            </div>
+
+            <button type="submit" class="primary-btn full-btn">
+              落笔存档 · 同步至枰间留痕与手札 (.md)
+            </button>
+          </form>
+
+          <!-- 快速沉淀一条弈理至「枰间留痕 · 拾遗」 -->
+          <div class="insight-quick-box">
+            <div class="field-label-row">
+              <span class="sub-label">沉淀常青弈理至「枰间留痕 · 拾遗」</span>
+            </div>
+            <div class="insight-mini-row">
+              <input type="text" id="insightTitleInput" class="clean-input" placeholder="弈理标题（如：9级差1羁绊优先补梅尔/奎桑提）" />
+              <button type="button" id="btnSaveInsight" class="ghost-btn small-btn">收入拾遗</button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- 右侧：合奏十七专项熟练度看板 + 互通对局流 + 小北S19参考 -->
+        <div class="chronicle-main-col">
+          <!-- 专项核心指标 -->
+          <div id="practiceKpiStrip" class="practice-kpi-strip"></div>
+
+          <!-- 互通对局记录列表 -->
+          <div class="card history-card">
+            <div class="card-header">
+              <div>
+                <h3 class="section-title">演武卷宗 · 互通对局手札</h3>
+                <p class="section-subtitle">自动识别所有「合奏十七 / 琴女 / 爵士九五」专项记录，亦可切换检阅全部枰间留痕对局</p>
+              </div>
+              <div class="segmented-control" id="historyScopeToggle">
+                <button type="button" class="seg-btn active" data-scope="collab">仅看合奏/九五专项</button>
+                <button type="button" class="seg-btn" data-scope="all">全部互通卷宗</button>
+              </div>
+            </div>
+            <div id="historyListWrap" class="history-list-wrap"></div>
+          </div>
+
+          <!-- 共享自 lindo_feed.json 的 S19 相关参考（如爵士九五、爵士金克丝等过渡桥梁） -->
+          <div class="card lindo-ref-card">
+            <div class="card-header">
+              <div>
+                <h3 class="panel-title">小北专栏 S19 关联谱系参考（共享自 `lindo_feed.json`）</h3>
+                <p class="section-subtitle">前中期打工与 9 级解锁史密奇的同源参考构筑</p>
+              </div>
+            </div>
+            <div id="lindoRefList" class="lindo-ref-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="s19_collab_db.js"></script>
+  <script src="flex_engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
