@@ -24,11 +24,11 @@
       </button>
 
       <div class="hud-top-actions">
+        <button type="button" id="hudBtnTeamCode" class="hud-action-btn" title="按费用速抄小队规划器 / 一键复制我的阵容码">
+          阵容码
+        </button>
         <button type="button" id="hudBtnCheatSheet" class="hud-action-btn accent" title="生成竖版一图流小抄卡（可存相册/画中画）">
           一图流
-        </button>
-        <button type="button" id="hudBtnCopyRoster" class="hud-action-btn" title="一键复制当前阶段阵容与装备清单">
-          复制
         </button>
         <button type="button" id="hudBtnExitCompact" class="hud-action-btn" title="切换回完整桌面视图（含沙盘与复盘）">
           完整版
@@ -72,10 +72,21 @@
       </button>
     </div>
 
+    <!-- Lv9 专属：双路线切换（高费稳血 / 零5费低费保底，防9级D不到5费卡死） -->
+    <div id="hudLv9Bar" class="hud-lv9-bar hidden">
+      <div id="hudLv9RoutePills" class="hud-route-pills"></div>
+      <div id="hudLv9RouteDesc" class="hud-route-desc"></div>
+    </div>
+
     <!-- Lv10 专属：三向 Flex 切换 + 娑娜客串乐队 -->
     <div id="hudLv10Bar" class="hud-lv10-bar hidden">
       <div id="hudVariantPills" class="hud-variant-pills"></div>
       <div id="hudSonaBanner" class="hud-sona-banner"></div>
+    </div>
+
+    <!-- 新手一句话节奏与海克斯口诀 -->
+    <div class="hud-tempo-strip">
+      <strong>节奏</strong> 2-1升4 → 3-2升6开3合奏 → 4-2升8 → 5-1升9解史密奇 · <strong>海克斯</strong> 优先经济/经验/转职
     </div>
 
     <!-- 状态校验摘要 + 点选已拿牌/已加规划器提示 -->
@@ -141,6 +152,10 @@
           🖼️ 一图流小抄
         </button>
 
+        <button type="button" id="btnOpenTeamCode" class="ghost-btn" title="按费用分组速抄小队规划器，或绑定/一键复制你的金铲铲与云顶阵容码">
+          📋 阵容码 / 速抄
+        </button>
+
         <button type="button" id="btnRefreshTactics" class="ghost-btn" title="从 tactics.tools 同步最新 S19 合奏组合胜率与登场率">
           刷新 Tactics 数据
         </button>
@@ -167,22 +182,25 @@
       </div>
 
       <div class="pinned-right">
-        <!-- 实战 20 次灵光一闪轻量化拨盘 -->
-        <div class="insp-tracker" title="娑娜解锁前置：合奏弈子在玩家对战中触发 20 次【灵光一闪】（受击或造成伤害8次触发1次）">
-          <div class="insp-top">
-            <span class="insp-label">娑娜前置 · 灵光一闪</span>
+        <!-- 灵光一闪轻量化折叠胶囊（默认收起减少新手首屏干扰，需要时一键展开） -->
+        <details class="insp-details">
+          <summary class="insp-summary-pill">
+            <span>✨ 灵光</span>
             <span id="inspCounterText" class="insp-num mono">0 / 20</span>
+            <span class="insp-summary-caret">▾</span>
+          </summary>
+          <div class="insp-tracker" title="娑娜解锁前置：合奏弈子在玩家对战中触发 20 次【灵光一闪】（受击或造成伤害8次触发1次）">
+            <div class="insp-bar-track">
+              <div id="inspBarFill" class="insp-bar-fill" style="width: 0%"></div>
+            </div>
+            <div class="insp-btns">
+              <button type="button" class="mini-step-btn" data-insp-delta="-1">-1</button>
+              <button type="button" class="mini-step-btn" data-insp-delta="3" title="3合奏每场战斗约触发3次">+3 (一战)</button>
+              <button type="button" class="mini-step-btn" data-insp-delta="20">已满20 ✓</button>
+              <button type="button" class="mini-step-btn subtle" data-insp-reset="1">归零</button>
+            </div>
           </div>
-          <div class="insp-bar-track">
-            <div id="inspBarFill" class="insp-bar-fill" style="width: 0%"></div>
-          </div>
-          <div class="insp-btns">
-            <button type="button" class="mini-step-btn" data-insp-delta="-1">-1</button>
-            <button type="button" class="mini-step-btn" data-insp-delta="3" title="3合奏每场战斗约触发3次">+3 (一战)</button>
-            <button type="button" class="mini-step-btn" data-insp-delta="20">已满20 ✓</button>
-            <button type="button" class="mini-step-btn subtle" data-insp-reset="1">归零</button>
-          </div>
-        </div>
+        </details>
 
         <div class="pinned-cta-col">
           <button type="button" id="btnQuickChangeGroup" class="ghost-btn">重选合奏组</button>
@@ -234,6 +252,12 @@
               <button type="button" class="seg-btn" data-bias="ad">大剑攻速多 (偏泽丽/鼠)</button>
             </div>
           </div>
+        </div>
+
+        <!-- 新手极简节奏与海克斯口诀 -->
+        <div class="tempo-guide-bar">
+          <span><strong>⏱️ 运营节奏：</strong>2-1升4 → 2-5升5 → 3-2升6开3合奏 → 4-2升8稳血 → 5-1升9解史密奇 → 上10找娑娜</span>
+          <span><strong>✨ 海克斯优先：</strong>经济 / 经验 / 转职纹章（别盲拿纯战力卡死 8 级）</span>
         </div>
 
         <!-- 三大核心神装与代持速览 -->
@@ -291,10 +315,12 @@
           <div class="stage-card-header">
             <div>
               <span id="midStageBadge" class="stage-step-pill mid">Stage 4–5 · Lv9 跳板</span>
-              <h2 id="midStageTitle" class="section-title">9 级 ≥9 非单人羁绊 · 秒锁 7 费史密奇</h2>
+              <h2 id="midStageTitle" class="section-title">9 级 ≥9 非单人羁绊 · 双路线稳锁 7 费史密奇</h2>
             </div>
             <button type="button" id="btnSendMidToSandbox" class="ghost-btn small-btn">载入沙盘微调</button>
           </div>
+          <!-- 9级双路线切换器：方案A 高费稳血 / 方案B 零5费低费保底 -->
+          <div id="lv9RouteTabs" class="lv9-route-tabs" role="tablist"></div>
           <p id="midStageSubtitle" class="stage-desc"></p>
 
           <div id="midMetricsRow" class="board-metrics-row"></div>
@@ -699,6 +725,51 @@
       <div class="sheet-modal-actions">
         <button type="button" id="btnDownloadSheetPng" class="primary-btn compact-btn">下载高清 PNG</button>
         <button type="button" id="btnCopyFullRoster" class="ghost-btn">复制完整文字清单</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 阵容码收藏 & 按费用分组小队规划器速抄弹窗 -->
+  <div id="teamCodeModal" class="sheet-modal hidden" role="dialog" aria-modal="true" aria-labelledby="teamCodeModalTitle">
+    <div class="sheet-modal-backdrop" id="teamCodeModalBackdrop"></div>
+    <div class="sheet-modal-panel teamcode-panel">
+      <div class="sheet-modal-head">
+        <div>
+          <h3 id="teamCodeModalTitle" class="sheet-modal-title">阵容码收藏 & 小队规划器速抄</h3>
+          <p class="sheet-modal-sub">按游戏内「1~7费」顺序排好，5秒配完小队规划器；也可粘贴收藏你自己的金铲铲 / 云顶阵容码</p>
+        </div>
+        <button type="button" id="btnCloseTeamCode" class="ghost-btn small-btn" aria-label="关闭">关闭 ✕</button>
+      </div>
+
+      <div class="teamcode-stage-pills" id="teamCodeStagePills">
+        <button type="button" class="hud-var-btn" data-tc-stage="lv6">Lv6 打工</button>
+        <button type="button" class="hud-var-btn active" data-tc-stage="lv9">Lv9 史密奇</button>
+        <button type="button" class="hud-var-btn" data-tc-stage="lv10">Lv10 大成</button>
+      </div>
+
+      <!-- 按费用分组的照抄清单 -->
+      <div class="teamcode-section">
+        <div class="teamcode-sec-head">
+          <strong id="teamCodeCostTitle">按费用顺序速抄（对照游戏小队规划器点选）</strong>
+          <button type="button" id="btnCopyCostOrder" class="hud-mini-btn">复制文字</button>
+        </div>
+        <div id="teamCodeByCostWrap" class="teamcode-cost-grid"></div>
+      </div>
+
+      <!-- 自定义金铲铲 / 云顶阵容码挂载区 -->
+      <div class="teamcode-section">
+        <div class="teamcode-sec-head">
+          <strong>我的阵容码收藏（粘贴一次，以后一键复制进游戏）</strong>
+        </div>
+        <p class="teamcode-note">
+          💡 金铲铲阵容码（<code>MjE5...</code>）由游戏服务端生成，无法纯网页离线算出；在游戏内编好一次导出后贴到下面保存，以后每局一键秒复制！云顶代码（<code>02...TFTSet19</code>）同样支持。
+        </p>
+        <div class="teamcode-input-row">
+          <input type="text" id="tcLabelInput" class="clean-input" placeholder="标签（如：#36 9级保底码 / 通用10级爵士码）" />
+          <input type="text" id="tcCodeInput" class="clean-input" placeholder="粘贴金铲铲或云顶阵容码…" />
+          <button type="button" id="btnSaveCustomCode" class="primary-btn compact-btn">保存阵容码</button>
+        </div>
+        <div id="customCodeList" class="custom-code-list"></div>
       </div>
     </div>
   </div>

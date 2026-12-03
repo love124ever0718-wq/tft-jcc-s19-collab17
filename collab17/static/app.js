@@ -18,6 +18,7 @@
   const LS_CHRONICLE_FALLBACK = "life_os_autochess_s19_state_v1";
   const LS_PRACTICE_FALLBACK = "life_os_collab17_practice_v1";
   const LS_HUD_MODE_KEY = "life_os_collab17_hud_mode_v1";
+  const LS_CUSTOM_CODES_KEY = "life_os_collab17_custom_codes_v1";
 
   const MOODS = [
     { id: "clear", short: "澄明", desc: "思路清楚，顺势而为，进退有据" },
@@ -106,6 +107,8 @@
   // 单屏实战模式（Mobile HUD）态
   let hudMode = false;
   let hudStage = "lv9";
+  let selectedLv9RouteId = "standard_lv9";
+  let teamCodeStage = "lv9";
   let hudDrawerOpen = false;
   let hudSearchQuery = "";
   const hudCheckedUnits = new Set();
@@ -563,19 +566,65 @@
     $("earlyTraitsWrap").innerHTML = renderTraitsHtml(sEarly.eval);
     $("earlyUnlocksWrap").innerHTML = renderUnlocksHtml(sEarly.eval);
 
-    // Stage 2: Lv9
-    const sMid = currentPlan.stages.midLv9;
-    $("midStageTitle").textContent = sMid.title;
-    $("midStageSubtitle").textContent = sMid.subtitle;
-    $("midMetricsRow").innerHTML = renderMetricsHtml(sMid.eval, "lv9");
-    $("midBoardGrid").innerHTML = sMid.eval.unitIds
-      .map((u) => renderUnitTileHtml(u, gSet))
-      .join("");
-    $("midTraitsWrap").innerHTML = renderTraitsHtml(sMid.eval);
-    $("midUnlocksWrap").innerHTML = renderUnlocksHtml(sMid.eval);
+    // Stage 2: Lv9（支持双路线：方案A 高费稳血 / 方案B 零5费保底解锁）
+    renderLv9RouteSection();
 
     // Stage 3: Lv10 3 Variants
     renderEndgameVariantSection();
+  }
+
+  function getActiveLv9Route() {
+    if (!currentPlan) return null;
+    const routes = currentPlan.stages.midLv9.routes || [];
+    return (
+      routes.find((r) => r.id === selectedLv9RouteId) ||
+      routes[0] || {
+        id: "standard_lv9",
+        tag: "方案A · 高费稳血",
+        title: currentPlan.stages.midLv9.title,
+        desc: currentPlan.stages.midLv9.subtitle,
+        eval: currentPlan.stages.midLv9.eval,
+      }
+    );
+  }
+
+  function renderLv9RouteSection() {
+    if (!currentPlan) return;
+    const gSet = new Set(currentPlan.group.unitIds);
+    const routes = currentPlan.stages.midLv9.routes || [];
+    const activeRoute = getActiveLv9Route();
+
+    const tabsWrap = $("lv9RouteTabs");
+    if (tabsWrap && routes.length > 0) {
+      tabsWrap.innerHTML = routes
+        .map(
+          (r) => `
+          <button type="button" class="lv9-route-btn ${
+            r.id === activeRoute.id ? "active" : ""
+          }" data-lv9-route="${escapeHtml(r.id)}">
+            <span class="route-kicker">${escapeHtml(r.tag)}</span>
+            <span class="route-title">${escapeHtml(r.title)}</span>
+          </button>
+        `
+        )
+        .join("");
+      tabsWrap.querySelectorAll("[data-lv9-route]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedLv9RouteId = btn.dataset.lv9Route;
+          renderLv9RouteSection();
+          if (hudMode) renderMobileHud();
+        });
+      });
+    }
+
+    $("midStageTitle").textContent = activeRoute.title;
+    $("midStageSubtitle").textContent = activeRoute.desc;
+    $("midMetricsRow").innerHTML = renderMetricsHtml(activeRoute.eval, "lv9");
+    $("midBoardGrid").innerHTML = activeRoute.eval.unitIds
+      .map((u) => renderUnitTileHtml(u, gSet))
+      .join("");
+    $("midTraitsWrap").innerHTML = renderTraitsHtml(activeRoute.eval);
+    $("midUnlocksWrap").innerHTML = renderUnlocksHtml(activeRoute.eval);
   }
 
   function renderEndgameVariantSection() {
@@ -1886,14 +1935,37 @@
 
     let stageEval = null;
     let unitIds = [];
-    let isLv10 = hudStage === "lv10";
+    const isLv9 = hudStage === "lv9";
+    const isLv10 = hudStage === "lv10";
 
     if (hudStage === "lv6") {
       stageEval = currentPlan.stages.earlyLv6.eval;
       unitIds = [...stageEval.unitIds];
-    } else if (hudStage === "lv9") {
-      stageEval = currentPlan.stages.midLv9.eval;
+    } else if (isLv9) {
+      const routes = currentPlan.stages.midLv9.routes || [];
+      const activeLv9 = getActiveLv9Route();
+      stageEval = activeLv9.eval;
       unitIds = [...stageEval.unitIds];
+
+      $("hudLv9RoutePills").innerHTML = routes
+        .map(
+          (r) => `
+          <button type="button" class="hud-var-btn ${
+            r.id === activeLv9.id ? "active" : ""
+          }" data-hud-lv9-route="${escapeHtml(r.id)}">${escapeHtml(r.tag)}</button>
+        `
+        )
+        .join("");
+      $("hudLv9RoutePills")
+        .querySelectorAll("[data-hud-lv9-route]")
+        .forEach((btn) => {
+          btn.addEventListener("click", () => {
+            selectedLv9RouteId = btn.dataset.hudLv9Route;
+            renderLv9RouteSection();
+            renderMobileHud();
+          });
+        });
+      $("hudLv9RouteDesc").textContent = activeLv9.desc;
     } else {
       const variants = currentPlan.endgameVariants;
       const activeVar =
@@ -1935,6 +2007,7 @@
       `;
     }
 
+    $("hudLv9Bar").classList.toggle("hidden", !isLv9);
     $("hudLv10Bar").classList.toggle("hidden", !isLv10);
 
     // 指标摘要
@@ -2065,7 +2138,8 @@
       const dataUrl = await window.Collab17CheatSheet.renderCheatSheetDataUrl(
         currentPlan,
         practiceMeta.activeSession.selectedVariantId,
-        DB
+        DB,
+        selectedLv9RouteId
       );
       latestSheetDataUrl = dataUrl;
       img.src = dataUrl;
@@ -2131,16 +2205,24 @@
       switchMainTab("chronicle");
     });
 
-    $("hudBtnCopyRoster")?.addEventListener("click", () => {
-      if (!currentPlan || !window.Collab17CheatSheet) return;
-      const text = window.Collab17CheatSheet.buildPlainTextRoster(
-        currentPlan,
-        practiceMeta.activeSession.selectedVariantId,
-        DB,
-        hudStage
-      );
-      copyTextSafe(text, `已复制 ${hudStage.toUpperCase()} 阵容与代持清单！`);
+    $("hudBtnTeamCode")?.addEventListener("click", () => openTeamCodeModal(hudStage));
+    $("btnOpenTeamCode")?.addEventListener("click", () => openTeamCodeModal("lv9"));
+    $("btnCloseTeamCode")?.addEventListener("click", closeTeamCodeModal);
+    $("teamCodeModalBackdrop")?.addEventListener("click", closeTeamCodeModal);
+
+    document.querySelectorAll("#teamCodeStagePills [data-tc-stage]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        teamCodeStage = btn.dataset.tcStage;
+        renderTeamCodeModal();
+      });
     });
+
+    $("btnCopyCostOrder")?.addEventListener("click", () => {
+      const txt = buildByCostText(teamCodeStage);
+      if (txt) copyTextSafe(txt, "已复制按费用分组的小队规划器速抄清单！");
+    });
+
+    $("btnSaveCustomCode")?.addEventListener("click", saveCustomTeamCode);
 
     $("hudBtnCheatSheet")?.addEventListener("click", openCheatSheetModal);
     $("btnOpenCheatSheet")?.addEventListener("click", openCheatSheetModal);
@@ -2164,10 +2246,163 @@
         currentPlan,
         practiceMeta.activeSession.selectedVariantId,
         DB,
-        "all"
+        "all",
+        selectedLv9RouteId
       );
       copyTextSafe(text, "已复制完整 Lv6/Lv9/Lv10 速查清单！");
     });
+  }
+
+  // ==================== 阵容码收藏 & 按费用分组小队规划器速抄 ====================
+
+  function loadCustomCodes() {
+    try {
+      const raw = localStorage.getItem(LS_CUSTOM_CODES_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveCustomCodesList(list) {
+    try {
+      localStorage.setItem(LS_CUSTOM_CODES_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  function getStageUnitIdsForModal(stageKey) {
+    if (!currentPlan) return { title: "", unitIds: [] };
+    if (stageKey === "lv6") {
+      return {
+        title: `Lv6 打工（${currentPlan.group.code} 组）`,
+        unitIds: [...currentPlan.stages.earlyLv6.eval.unitIds],
+      };
+    }
+    if (stageKey === "lv9") {
+      const r = getActiveLv9Route();
+      return {
+        title: `Lv9 史密奇 · ${r.tag}（${currentPlan.group.code} 组）`,
+        unitIds: [...r.eval.unitIds],
+      };
+    }
+    const variants = currentPlan.endgameVariants;
+    const activeVar =
+      variants.find((v) => v.id === practiceMeta.activeSession.selectedVariantId) ||
+      variants[0];
+    return {
+      title: `Lv10 大成 · ${activeVar.title.replace(/（.*?）/g, "")}`,
+      unitIds: [...activeVar.eval.unitIds],
+    };
+  }
+
+  function buildByCostGroups(unitIds) {
+    const map = new Map();
+    unitIds.forEach((uid) => {
+      const u = DB.units[uid];
+      if (!u) return;
+      if (!map.has(u.cost)) map.set(u.cost, []);
+      map.get(u.cost).push(u.name);
+    });
+    return [...map.entries()].sort((a, b) => a[0] - b[0]);
+  }
+
+  function buildByCostText(stageKey) {
+    const info = getStageUnitIdsForModal(stageKey);
+    if (!info.unitIds.length) return "";
+    const groups = buildByCostGroups(info.unitIds);
+    return [
+      `【${info.title} · 小队规划器按费用速抄】`,
+      ...groups.map(([cost, names]) => `${cost}费：${names.join("、")}`),
+    ].join("\n");
+  }
+
+  function openTeamCodeModal(initialStage = "lv9") {
+    if (!currentPlan) return;
+    teamCodeStage = initialStage;
+    $("teamCodeModal")?.classList.remove("hidden");
+    renderTeamCodeModal();
+  }
+
+  function closeTeamCodeModal() {
+    $("teamCodeModal")?.classList.add("hidden");
+  }
+
+  function renderTeamCodeModal() {
+    document.querySelectorAll("#teamCodeStagePills [data-tc-stage]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.tcStage === teamCodeStage);
+    });
+
+    const info = getStageUnitIdsForModal(teamCodeStage);
+    $("teamCodeCostTitle").textContent = `${info.title} · 按费用速抄`;
+    const groups = buildByCostGroups(info.unitIds);
+    $("teamCodeByCostWrap").innerHTML = groups
+      .map(
+        ([cost, names]) => `
+        <div class="teamcode-cost-row">
+          <span class="teamcode-cost-badge c${cost}">${cost}费</span>
+          <span>${escapeHtml(names.join(" · "))}</span>
+        </div>
+      `
+      )
+      .join("");
+
+    const list = loadCustomCodes();
+    const wrap = $("customCodeList");
+    if (list.length === 0) {
+      wrap.innerHTML = `<div class="teamcode-note">暂无已收藏阵容码。在游戏里配好一次预设并复制阵容码，贴到上方保存即可每局一键复用。</div>`;
+    } else {
+      wrap.innerHTML = list
+        .map(
+          (item, idx) => `
+          <div class="custom-code-item">
+            <div class="custom-code-meta">
+              <div class="custom-code-label">${escapeHtml(item.label)}</div>
+              <div class="custom-code-val mono">${escapeHtml(item.code)}</div>
+            </div>
+            <div class="custom-code-btns">
+              <button type="button" class="hud-mini-btn primary" data-copy-cc="${idx}">复制</button>
+              <button type="button" class="hud-mini-btn subtle" data-del-cc="${idx}">删</button>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      wrap.querySelectorAll("[data-copy-cc]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = list[Number(btn.dataset.copyCc)];
+          if (item) copyTextSafe(item.code, `已复制「${item.label}」，直接去游戏粘贴！`);
+        });
+      });
+      wrap.querySelectorAll("[data-del-cc]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const next = list.filter((_, i) => i !== Number(btn.dataset.delCc));
+          saveCustomCodesList(next);
+          renderTeamCodeModal();
+        });
+      });
+    }
+  }
+
+  function saveCustomTeamCode() {
+    const labelEl = $("tcLabelInput");
+    const codeEl = $("tcCodeInput");
+    const code = (codeEl?.value || "").trim();
+    if (!code) {
+      showToast("请先粘贴金铲铲或云顶阵容码");
+      return;
+    }
+    const label =
+      (labelEl?.value || "").trim() ||
+      `${currentPlan?.group?.code || ""} ${teamCodeStage.toUpperCase()} 预设码`;
+    const list = loadCustomCodes();
+    list.unshift({ label, code, savedAt: Date.now() });
+    saveCustomCodesList(list.slice(0, 30));
+    if (labelEl) labelEl.value = "";
+    if (codeEl) codeEl.value = "";
+    renderTeamCodeModal();
+    showToast(`已收藏「${label}」`);
   }
 
   function registerServiceWorker() {

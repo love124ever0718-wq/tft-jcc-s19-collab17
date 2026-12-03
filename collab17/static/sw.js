@@ -3,7 +3,7 @@
  * 1. 核心应用壳（HTML/CSS/JS/DB）采用 Network-First + 离线缓存兜底，保证在线及时更新、弱网/断网秒开；
  * 2. 外部弈子头像与羁绊图标（ap.tft.tools 等）采用 Cache-First 持久化缓存，大幅改善手机 4G/5G 下加载速度。
  */
-const APP_CACHE = "collab17-app-v2";
+const APP_CACHE = "collab17-app-v3";
 const ASSET_CACHE = "collab17-assets-v1";
 
 const CORE_ASSETS = [

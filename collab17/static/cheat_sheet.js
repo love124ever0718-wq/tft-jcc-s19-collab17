@@ -244,14 +244,21 @@
     return y + cardH + 16;
   }
 
-  async function renderCheatSheetDataUrl(plan, variantId, DB) {
+  async function renderCheatSheetDataUrl(plan, variantId, DB, lv9RouteId = "standard_lv9") {
     const palette = getThemePalette();
     const gSet = new Set(plan.group.unitIds);
     const activeVar =
       plan.endgameVariants.find((v) => v.id === variantId) || plan.endgameVariants[0];
+    const lv9Routes = plan.stages.midLv9.routes || [];
+    const activeLv9 =
+      lv9Routes.find((r) => r.id === lv9RouteId) || {
+        tag: "Lv9 跳板",
+        title: "Lv9 秒锁史密奇跳板",
+        eval: plan.stages.midLv9.eval,
+      };
 
     const lv6Ids = plan.stages.earlyLv6.eval.unitIds;
-    const lv9Ids = plan.stages.midLv9.eval.unitIds;
+    const lv9Ids = activeLv9.eval.unitIds;
     const lv10Ids = [...activeVar.eval.unitIds].sort((a, b) => {
       const ca = DB.units[a].cost;
       const cb = DB.units[b].cost;
@@ -322,8 +329,8 @@
     // 阶段 2: Lv9
     cursorY = drawStageSection(ctx, {
       y: cursorY,
-      title: "Stage 4–5 · Lv9 秒锁史密奇跳板",
-      badge: `✓ ${plan.stages.midLv9.eval.nonUniqueActiveCount}项非单人羁绊`,
+      title: `Stage 4–5 · Lv9 ${activeLv9.tag || "秒锁史密奇"}`,
+      badge: `✓ ${activeLv9.eval.nonUniqueActiveCount}项非单人羁绊`,
       badgeColor: palette.amber,
       badgeBg: palette.amberSoft,
       unitIds: lv9Ids,
@@ -398,9 +405,15 @@
     return outCanvas.toDataURL("image/png");
   }
 
-  function buildPlainTextRoster(plan, variantId, DB, stageScope = "all") {
+  function buildPlainTextRoster(plan, variantId, DB, stageScope = "all", lv9RouteId = "standard_lv9") {
     const activeVar =
       plan.endgameVariants.find((v) => v.id === variantId) || plan.endgameVariants[0];
+    const lv9Routes = plan.stages.midLv9.routes || [];
+    const activeLv9 =
+      lv9Routes.find((r) => r.id === lv9RouteId) || {
+        tag: "Lv9 跳板",
+        eval: plan.stages.midLv9.eval,
+      };
     const fmtUnits = (ids) =>
       ids.map((u) => `${DB.units[u].name}(${DB.units[u].cost})`).join("、");
 
@@ -415,8 +428,8 @@
     }
     if (stageScope === "all" || stageScope === "lv9") {
       lines.push(
-        `Lv9史密奇(${plan.stages.midLv9.eval.nonUniqueActiveCount}羁绊)：${fmtUnits(
-          plan.stages.midLv9.eval.unitIds
+        `Lv9史密奇[${activeLv9.tag}](${activeLv9.eval.nonUniqueActiveCount}羁绊)：${fmtUnits(
+          activeLv9.eval.unitIds
         )}`
       );
     }

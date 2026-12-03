@@ -2579,3 +2579,252 @@ body.hud-mode-active {
   flex: 1;
   justify-content: center;
 }
+
+/* ==================== 新手减法：灵光折叠胶囊 / 节奏口诀 / Lv9双路线 / 阵容码弹窗 ==================== */
+
+.insp-details {
+  position: relative;
+}
+
+.insp-summary-pill {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.insp-summary-pill::-webkit-details-marker {
+  display: none;
+}
+
+.insp-details[open] .insp-summary-pill {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
+
+.insp-details .insp-tracker {
+  margin-top: 6px;
+}
+
+.tempo-guide-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 9px 13px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--sage-soft);
+  border: 1px solid var(--sage-border);
+  font-size: 0.8rem;
+  color: var(--ink-primary);
+  line-height: 1.45;
+}
+
+.tempo-guide-bar strong {
+  color: var(--sage);
+}
+
+.lv9-route-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.lv9-route-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.lv9-route-btn .route-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--amber);
+}
+
+.lv9-route-btn .route-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.lv9-route-btn.active {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
+
+/* HUD 端 Lv9 双路线 + 节奏条 */
+
+.hud-lv9-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.hud-route-pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hud-route-desc {
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  line-height: 1.35;
+}
+
+.hud-tempo-strip {
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--sage-soft);
+  border: 1px solid var(--sage-border);
+  font-size: 0.7rem;
+  color: var(--ink-primary);
+  line-height: 1.38;
+}
+
+.hud-tempo-strip strong {
+  color: var(--sage);
+}
+
+/* 阵容码收藏 & 按费用分组速抄弹窗 */
+
+.teamcode-panel {
+  max-width: 520px;
+}
+
+.teamcode-stage-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.teamcode-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+.teamcode-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.teamcode-cost-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.teamcode-cost-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.teamcode-cost-badge {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 6px;
+  color: #fff;
+}
+
+.teamcode-cost-badge.c1 { background: #6e7781; }
+.teamcode-cost-badge.c2 { background: #3f9c67; }
+.teamcode-cost-badge.c3 { background: #3b82c4; }
+.teamcode-cost-badge.c4 { background: #9b4dca; }
+.teamcode-cost-badge.c5 { background: #cf8219; }
+.teamcode-cost-badge.c7 { background: #c94e7c; }
+
+.teamcode-note {
+  margin: 0;
+  font-size: 0.73rem;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.teamcode-input-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.custom-code-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+.custom-code-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+}
+
+.custom-code-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.custom-code-label {
+  font-size: 0.79rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.custom-code-val {
+  font-size: 0.7rem;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.custom-code-btns {
+  display: inline-flex;
+  gap: 5px;
+  flex-shrink: 0;
+}

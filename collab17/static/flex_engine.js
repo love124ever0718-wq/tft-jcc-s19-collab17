@@ -378,10 +378,18 @@
   function buildOptimalBoard(seedUnits, targetSize, group, mode, options = {}) {
     const groupSet = new Set(group.unitIds);
     const emblems = options.emblems || [];
-    const assume2Star = mode !== "lv9_smeech" && mode !== "lv6_early";
+    const assume2Star =
+      mode !== "lv9_smeech" && mode !== "lv9_budget" && mode !== "lv6_early";
     const board = [...new Set(seedUnits.filter((u) => DB.units[u]))];
 
-    let pool = mode === "lv6_early" ? EARLY_FLEX_POOL : [...HIGH_FLEX_POOL];
+    let pool =
+      mode === "lv6_early"
+        ? EARLY_FLEX_POOL
+        : mode === "lv9_budget"
+        ? Object.keys(DB.units).filter(
+            (u) => DB.units[u].cost <= 4 && !DB.units[u].unlock
+          )
+        : [...HIGH_FLEX_POOL];
     if (mode === "lv10_ap" && !board.includes("DA_Rakan19")) {
       pool = ["DA_Rakan19", ...pool];
     }
@@ -446,6 +454,16 @@
             flBonus +
             jazzB +
             uValSum * 0.85;
+        } else if (mode === "lv9_budget") {
+          const costSum = cand.reduce((s, x) => s + DB.units[x].cost, 0);
+          const jazzB = jazzCnt >= 2 ? 5.0 : 0;
+          score =
+            Math.min(ev.nonUniqueActiveCount, 10) * 32.0 +
+            (ev.nonUniqueActiveCount >= 9 ? 80.0 : 0) +
+            potWeight * 2.4 +
+            flBonus * 0.7 +
+            jazzB -
+            costSum * 0.45;
         } else if (mode === "lv10_ap") {
           const apSynergy = cand.reduce(
             (s, x) =>
@@ -690,6 +708,59 @@
       }
     }
 
+    // 2B. 9级【零5费低费保底解锁】备选路线（全员 1~4 费、无解锁卡依赖，防9级没钱D不出5费卡死在8羁绊）
+    const budgetCollabPool = group.unitIds.filter(
+      (u) => DB.units[u].cost <= 4 && !DB.units[u].unlock
+    );
+    const budgetTrios =
+      budgetCollabPool.length >= 3
+        ? combinationsOf3(budgetCollabPool)
+        : [budgetCollabPool];
+    let bestLv9Budget = null;
+    for (const trio of budgetTrios) {
+      for (const seedExtra of [
+        ["DA_Bard19", "DA_Galio19"],
+        ["DA_Bard19", "DA_Leona19"],
+        [],
+      ]) {
+        const res = buildOptimalBoard(
+          [...trio, ...seedExtra],
+          9,
+          group,
+          "lv9_budget",
+          { emblems }
+        );
+        const totalGold = res.unitIds.reduce((s, u) => s + DB.units[u].cost, 0);
+        const sc =
+          (res.nonUniqueActiveCount >= 9 ? 300 : 0) +
+          res.nonUniqueActiveCount * 20 +
+          (res.isCollab3Active ? 18 : 0) -
+          totalGold * 0.6;
+        if (!bestLv9Budget || sc > bestLv9Budget.score) {
+          bestLv9Budget = { score: sc, trio, board: res, totalGold };
+        }
+      }
+    }
+
+    const lv9Routes = [
+      {
+        id: "standard_lv9",
+        tag: "方案A · 高费稳血",
+        title: `高费稳血解史密奇（${bestLv9.board.nonUniqueActiveCount}非单人羁绊）`,
+        desc: "含5费高战力卡，能打赢对手顺便解史密奇；适合经济健康、血量充裕的对局。",
+        collabTrio: bestLv9.trio,
+        eval: bestLv9.board,
+      },
+      {
+        id: "budget_lv9",
+        tag: "方案B · 零5费保底",
+        title: `零5费低费保底解锁（${bestLv9Budget.board.nonUniqueActiveCount}非单人羁绊）`,
+        desc: `全员1~4费（总价仅 ${bestLv9Budget.totalGold} 金），9级没钱D不出5费时直接裸挂1回合，100%先解出史密奇绝不卡死！`,
+        collabTrio: bestLv9Budget.trio,
+        eval: bestLv9Budget.board,
+      },
+    ];
+
     // 3. 10级「合奏十七」大成阵容与 3 套 Flex 变阵（娑娜 + 史密奇 + 2名本组合奏弈子 = 稳定3合奏）
     const pairs = combinationsOf2(group.unitIds);
 
@@ -794,11 +865,12 @@
         midLv9: {
           id: "midLv9",
           badge: "Stage 4–5 · Lv9 跳板",
-          title: `9 级 ${bestLv9.board.nonUniqueActiveCount} 非单人羁绊 · 100% 秒锁 7 费史密奇`,
+          title: `9 级 ≥9 非单人羁绊 · 双路线稳锁 7 费史密奇`,
           subtitle:
-            "无需赌 4 费二星 K/DA，全员 1 星即可在 9 级稳达 ≥9 非单人羁绊；下一轮商店必出【史密奇】，随即拆下低费打工换上史密奇稳血冲 10",
+            "全员 1 星即可稳达 ≥9 非单人羁绊；经济好走「方案A 高费稳血」，没钱D不出5费直接切「方案B 零5费保底」裸挂1回合先解史密奇！",
           collabTrio: bestLv9.trio,
           eval: bestLv9.board,
+          routes: lv9Routes,
         },
       },
       endgameVariants: [
